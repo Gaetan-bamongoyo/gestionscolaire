@@ -11,6 +11,8 @@ class Ecole(models.Model):
     telephone = models.IntegerField()
     email = models.CharField(max_length=50, null=True)
     arreteministeriel = models.CharField(max_length=50)
+    province = models.CharField(max_length=50, null=True)
+    ville = models.CharField(max_length=50, null=True)
     datecreation = models.DateField()
     dateajout = models.DateField(auto_now=True)
     logo = models.ImageField(upload_to='logos/', null=True, blank=True)

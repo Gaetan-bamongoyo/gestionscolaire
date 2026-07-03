@@ -21,9 +21,9 @@
         body {
             width: 100%;
             min-height: 100vh;
-            /* Changement de couleur de fond vers #1e1b4b avec un léger dégradé */
-            background-color: #1e1b4b; 
-            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            /* Changement de couleur de fond vers le bleu scolaire */
+            background-color: #1d4ed8; 
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -45,8 +45,8 @@
         /* --- PARTIE GAUCHE (Bleue) --- */
         .left-panel {
             flex: 1;
-            /* Utilisation de la couleur demandée #1e1b4b */
-            background: linear-gradient(to bottom right, #1e1b4b, #2e2a69);
+            /* Utilisation de la couleur bleue pour l'école */
+            background: linear-gradient(to bottom right, #1d4ed8, #1e3a8a);
             position: relative;
             display: flex;
             flex-direction: column;
@@ -108,7 +108,7 @@
             right: -50px;
             width: 150px;
             height: 150px;
-            background: #1e1b4b; /* Couleur demandée */
+            background: #1d4ed8; /* Couleur bleue */
             border-radius: 50%;
             opacity: 0.8;
         }
@@ -156,8 +156,8 @@
 
         .input-group input:focus {
             background-color: #e4e6e9;
-            /* Focus ring avec la couleur #1e1b4b en transparence */
-            box-shadow: 0 0 0 2px rgba(30, 27, 75, 0.2);
+            /* Focus ring avec la couleur bleue en transparence */
+            box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
         }
 
         .toggle-password {
@@ -184,7 +184,7 @@
         }
 
         .forgot-link {
-            color: #1e1b4b; /* Couleur demandée */
+            color: #1d4ed8; /* Couleur bleue */
             text-decoration: none;
             font-weight: 600;
         }
@@ -203,13 +203,13 @@
         }
 
         .btn-primary {
-            background-color: #1e1b4b; /* Couleur demandée */
+            background-color: #1d4ed8; /* Couleur bleue */
             color: white;
-            box-shadow: 0 5px 15px rgba(30, 27, 75, 0.3);
+            box-shadow: 0 5px 15px rgba(29, 78, 216, 0.3);
         }
 
         .btn-primary:hover {
-            background-color: #131131; /* Version plus foncée pour le hover */
+            background-color: #1e40af; /* Version plus foncée pour le hover */
             transform: translateY(-2px);
         }
 
@@ -236,7 +236,7 @@
         }
 
         .signup-text a {
-            color: #1e1b4b; /* Couleur demandée */
+            color: #1d4ed8; /* Couleur bleue */
             text-decoration: none;
             font-weight: 600;
         }
@@ -271,13 +271,15 @@
 <body>
 
     <div class="container">
-        <!-- Partie Gauche (Bleue #1e1b4b) -->
+        <!-- Partie Gauche (Bleue) -->
         <div class="left-panel">
             <div class="circle circle-1"></div>
             <div class="circle circle-2"></div>
             
             <div class="left-content">
+                <i class="fas fa-graduation-cap" style="font-size: 80px; margin-bottom: 20px;"></i>
                 <h1>Bienvenue</h1>
+                <p style="font-size: 18px; margin-top: 10px; opacity: 0.9;">Portail de Gestion Scolaire</p>
             </div>
         </div>
 
@@ -288,6 +290,16 @@
 
             <div class="form-content">
                 <h2>Connexion</h2>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert-message" style="padding: 12px; margin-bottom: 20px; border-radius: 8px; background-color: #fee2e2; color: #b91c1c; border: 1px solid #f87171; font-size: 14px; display: flex; align-items: center; gap: 10px; transition: opacity 0.5s ease-out;">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
                 <form action="{% url 'login_user' %}" method="post">
                     {% csrf_token %}
                     
@@ -329,8 +341,23 @@
         </div>
     </div>
 
-    <!-- Script pour afficher/masquer le mot de passe -->
+    <!-- Script pour afficher/masquer le mot de passe et masquer les alertes -->
     <script>
+        // Masquer les messages d'erreur après 4 secondes
+        document.addEventListener('DOMContentLoaded', function() {
+            const alerts = document.querySelectorAll('.alert-message');
+            if (alerts.length > 0) {
+                setTimeout(() => {
+                    alerts.forEach(alert => {
+                        alert.style.opacity = '0';
+                        setTimeout(() => {
+                            alert.style.display = 'none';
+                        }, 200); // Attendre la fin de la transition
+                    });
+                }, 4000); // 4 secondes
+            }
+        });
+
         function togglePassword() {
             const passwordInput = document.getElementById('password');
             const icon = document.querySelector('.toggle-password');

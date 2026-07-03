@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comptabilité</title>
-    <!-- Police moderne -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -16,7 +15,6 @@
         }
 
         :root {
-            /* Mêmes variables globales que les paramètres */
             --sidebar-bg: #0f172a;
             --sidebar-active-bg: rgba(255, 255, 255, 0.2);
             --sidebar-active-color: white;
@@ -29,7 +27,6 @@
             --button-danger: #ef4444;
             --table-hover: #f8fafc;
             --shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-            /* Couleurs spécifiques à la finance */
             --finance-green: #10b981;
             --finance-bg: #f0fdf4;
             --finance-orange: #f59e0b;
@@ -38,7 +35,7 @@
         body {
             font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
-            padding: 0 20px;
+            padding: 20px;
             background-color: #F8F8F8;
             color: var(--text-primary);
             display: flex;
@@ -57,11 +54,13 @@
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
             overflow: hidden;
             border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
         }
 
         /* Sidebar Styles */
         .sidebar {
             width: 280px;
+            min-width: 280px;
             background-color: var(--sidebar-bg) !important;
             padding: 24px 0;
             border-right: 1px solid rgba(255, 255, 255, 0.1);
@@ -158,7 +157,7 @@
             font-size: 1.1rem;
         }
 
-        /* Mobile Adjustments */
+        /* Mobile Menu */
         .mobile-menu-toggle {
             display: none;
             background: none;
@@ -190,7 +189,8 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            background-color: #f8fafc; /* Gris très léger pour le fond principal */
+            background-color: #f8fafc;
+            overflow: hidden;
         }
 
         /* Header */
@@ -203,12 +203,14 @@
             justify-content: space-between;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
             z-index: 10;
+            gap: 16px;
         }
 
         .header-left {
             display: flex;
             align-items: center;
             gap: 20px;
+            flex-wrap: wrap;
         }
 
         .header-title {
@@ -244,6 +246,7 @@
             transition: all 0.3s ease;
             text-decoration: none;
             box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            white-space: nowrap;
         }
 
         .btn:hover {
@@ -252,10 +255,10 @@
             transform: translateY(-1px);
         }
         
-        /* Contenu spécifique Comptabilité */
+        /* Area Content */
         .content-area {
             flex: 1;
-            overflow: auto;
+            overflow-y: auto;
             padding: 32px;
         }
 
@@ -273,10 +276,10 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Vue Dashboard/Stats Rapides */
+        /* Stats Grid */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
             gap: 24px;
             margin-bottom: 32px;
         }
@@ -313,9 +316,10 @@
         }
 
         .stat-value {
-            font-size: 1.8rem;
+            font-size: 1.6rem;
             font-weight: 700;
             color: var(--text-primary);
+            word-break: break-word;
         }
 
         .stat-icon {
@@ -326,6 +330,7 @@
             align-items: center;
             justify-content: center;
             font-size: 1.5rem;
+            flex-shrink: 0;
         }
 
         .stat-icon.green {
@@ -343,15 +348,15 @@
             color: var(--button-primary);
         }
 
-        /* Grille Formulaire + Table (style Setting.html) */
+        /* Layout Dynamique Formulaire + Table */
         .finance-layout {
             display: grid;
-            grid-template-columns: 400px 1fr;
+            grid-template-columns: 380px 1fr;
             gap: 32px;
             align-items: start;
         }
 
-        /* Formulaires */
+        /* Formulaire */
         .form-container {
             background: white;
             border-radius: 16px;
@@ -360,6 +365,8 @@
             box-shadow: var(--shadow);
             position: sticky;
             top: 0;
+            overflow: visible;
+            z-index: 20;
         }
 
         .form-header {
@@ -377,6 +384,7 @@
 
         .form-group {
             margin-bottom: 20px;
+            position: relative;
         }
 
         .form-group label {
@@ -402,12 +410,6 @@
             font-family: inherit;
         }
 
-        .form-group input:hover,
-        .form-group select:hover {
-            border-color: #94a3b8;
-            background-color: #ffffff;
-        }
-
         .form-group input:focus,
         .form-group select:focus {
             outline: none;
@@ -431,7 +433,7 @@
         }
 
         .amount-input-wrapper input {
-            padding-right: 50px;
+            padding-right: 60px;
             font-weight: 600;
             font-size: 15px;
         }
@@ -471,7 +473,7 @@
             box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
         }
 
-        /* Tableaux */
+        /* Tableaux Réutilisables */
         .table-container {
             background: white;
             border-radius: 16px;
@@ -489,11 +491,14 @@
             justify-content: space-between;
             align-items: center;
             background-color: #ffffff;
+            gap: 16px;
+            flex-wrap: wrap;
         }
 
         .search-box {
             position: relative;
-            width: 350px;
+            width: 100%;
+            max-width: 350px;
         }
 
         .search-box i {
@@ -514,15 +519,10 @@
             transition: all 0.3s ease;
         }
 
-        .search-box input:focus {
-            outline: none;
-            border-color: var(--finance-green);
-            background-color: #ffffff;
-            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
-        }
-
         .table-responsive {
+            width: 100%;
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         .table {
@@ -550,19 +550,45 @@
             color: #334155;
             border-bottom: 1px solid #f1f5f9;
             vertical-align: middle;
-        }
-
-        .table tbody tr {
-            transition: all 0.2s ease;
+            white-space: nowrap;
         }
 
         .table tbody tr:hover {
-            background-color: #f0fdf4;
-            transform: scale(1.002);
+            background-color: #f8fafc;
         }
 
-        .table tbody tr:last-child td {
-            border-bottom: none;
+        /* Coloration spécifique pour le tableau des Rapports */
+        .text-paye {
+            color: #10b981 !important; /* Vert */
+            font-weight: 600;
+        }
+
+        .badge-reste {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            display: inline-block;
+        }
+
+        .badge-reste.solde {
+            background-color: #dcfce7;
+            color: #15803d;
+        }
+
+        .badge-reste.dette {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .rapport-periode-badge {
+            background: #eff6ff;
+            color: #1d4ed8;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
         }
 
         .badge {
@@ -578,16 +604,6 @@
         .badge.success {
             background-color: #dcfce7;
             color: #166534;
-        }
-
-        .badge.warning {
-            background-color: #fef3c7;
-            color: #92400e;
-        }
-
-        .amount-cell {
-            font-weight: 700;
-            color: var(--text-primary);
         }
 
         .action-buttons {
@@ -611,23 +627,12 @@
 
         .btn-action:hover {
             background: #f1f5f9;
-            color: var(--text-primary);
-            border-color: #94a3b8;
         }
 
-        .btn-action.edit:hover {
-            color: var(--finance-orange);
-            border-color: var(--finance-orange);
-            background: #fffbeb;
-        }
-
-        .btn-action.delete:hover {
-            color: var(--button-danger);
-            border-color: var(--button-danger);
-            background: #fef2f2;
-        }
+        .btn-action.edit:hover { color: var(--finance-orange); border-color: var(--finance-orange); background: #fffbeb; }
+        .btn-action.delete:hover { color: var(--button-danger); border-color: var(--button-danger); background: #fef2f2; }
         
-        /* Rapports spécifiques */
+        /* Rapports */
         .report-header {
             display: flex;
             justify-content: space-between;
@@ -638,163 +643,158 @@
             border-radius: 16px;
             box-shadow: var(--shadow);
             border: 1px solid var(--border-color);
+            gap: 20px;
         }
 
         .report-filters {
             display: flex;
-            gap: 16px;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: flex-end;
         }
 
         .report-filters .form-group {
             margin-bottom: 0;
-            min-width: 200px;
+            min-width: 150px;
+            flex: 1;
         }
 
-
-        /* Responsive */
-        @media (max-width: 1200px) {
-            .finance-layout {
-                grid-template-columns: 1fr;
-            }
-            
-            .form-container {
-                position: relative;
-            }
+        .report-filters .form-group label {
+            font-size: 11px;
+            margin-bottom: 6px;
         }
 
-        @media (max-width: 992px) {
-            .sidebar {
-                position: fixed;
-                left: -280px;
-                height: 100vh;
-                z-index: 9999;
-                transition: left 0.3s ease;
-            }
-
-            .sidebar.mobile-open {
-                left: 0;
-            }
-
-            .mobile-menu-toggle {
-                display: block;
-            }
-
-            .container {
-                height: 100vh;
-                border-radius: 0;
-                border: none;
-            }
+        .report-filters .form-group input,
+        .report-filters .form-group select {
+            padding: 10px 12px;
+            font-size: 13px;
+            border-radius: 8px;
         }
 
-        @media (max-width: 768px) {
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .report-header {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 20px;
-            }
-            
-            .report-filters {
-                flex-direction: column;
-            }
-            
-            .content-area {
-                padding: 16px;
-            }
-            
-            .header {
-                padding: 16px;
-            }
-            
-            .table-toolbar {
-                flex-direction: column;
-                gap: 16px;
-            }
-            
-            .search-box {
-                width: 100%;
-            }
+        .btn-filter-small {
+            height: 40px !important;
+            padding: 0 16px !important;
+            font-size: 13px !important;
+            border-radius: 8px !important;
         }
 
-        /* Suggestions & Frais */
-        .form-group {
-            position: relative;
-        }
-
+        /* Suggestions AJAX Autocomplete */
         .suggestion {
             position: absolute;
-            top: calc(100% - 4px);
+            top: calc(100% + 4px);
             left: 0;
             right: 0;
             background: white;
             border: 1px solid var(--border-color);
             border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-            max-height: 250px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            max-height: 280px;
             overflow-y: auto;
-            z-index: 100;
+            z-index: 2000;
             display: none;
         }
 
-        .suggestion:not(:empty) {
-            display: block;
-        }
-
-        .suggestion div {
+        .suggestion.open { display: block; }
+        .suggestion-item {
             padding: 12px 16px;
             cursor: pointer;
             border-bottom: 1px solid #f1f5f9;
-            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background: #f0fdf4; }
+        .suggestion-item strong {
             color: var(--text-primary);
             font-size: 14px;
-            font-weight: 500;
         }
-
-        .suggestion div:hover {
-            background: #f0fdf4;
-            color: var(--finance-green);
+        .suggestion-item span {
+            color: var(--text-secondary);
+            font-size: 12px;
         }
-
-        .suggestion div:last-child {
-            border-bottom: none;
-        }
-
-        .frais {
-            display: none;
-            align-items: center;
-            gap: 6px;
+        .suggestion-status {
+            padding: 12px 16px;
+            color: #64748b;
             font-size: 13px;
-            font-weight: 500;
-            margin-top: 6px;
-            background: transparent !important;
-            border: none !important;
-            padding: 0 !important;
-            transition: all 0.3s ease;
         }
+        .suggestion-status.error { color: #ef4444; }
+
+        .montant_restant {
+            font-size: 14px;
+            font-weight: 600;
+            min-height: 20px;
+        }
+
+        /* ==========================================================
+           RESPONSIVE MEDIA QUERIES
+           ========================================================== */
         
-        .frais.active {
-            display: flex;
+        @media (max-width: 1100px) {
+            .finance-layout {
+                grid-template-columns: 1fr;
+            }
+            .form-container {
+                position: relative;
+                top: 0;
+            }
         }
 
-        .frais.info {
-            color: var(--button-primary) !important;
-            background: transparent !important;
-            border: none !important;
+        @media (max-width: 992px) {
+            body {
+                padding: 0;
+            }
+            .container {
+                height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+            .sidebar {
+                position: fixed;
+                left: -280px;
+                height: 100vh;
+                z-index: 9999;
+                transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .sidebar.mobile-open {
+                left: 0;
+            }
+            .mobile-menu-toggle {
+                display: block;
+            }
         }
 
-        .frais.success {
-            color: var(--finance-green) !important;
-            background: transparent !important;
-            border: none !important;
-        }
-
-        .frais.error {
-            color: var(--button-danger) !important;
-            background: transparent !important;
-            border: none !important;
+        @media (max-width: 768px) {
+            .header {
+                padding: 16px;
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .header-left {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .content-area {
+                padding: 16px;
+            }
+            .report-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .report-filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .report-filters .form-group {
+                width: 100%;
+            }
+            .table-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-box {
+                max-width: 100%;
+            }
         }
     </style>
 </head>
@@ -803,7 +803,6 @@
     <div class="container">
         <div class="sidebar-overlay"></div>
 
-        <!-- Sidebar -->
         <div class="sidebar">
             <div class="sidebar-header">
                 <div class="sidebar-logo">
@@ -815,25 +814,23 @@
                 </div>
             </div>
             
-            <a href="#" class="sidebar-item active" onclick="showSection('dashboard')">
+            <a href="#" class="sidebar-item active" onclick="showSection('dashboard', null, event)">
                 <div class="sidebar-icon"><i class="fas fa-chart-pie"></i></div>
                 <span>Aperçu</span>
             </a>
             
-            <a href="#" class="sidebar-item" onclick="showSection('frais')">
+            <a href="#" class="sidebar-item" onclick="showSection('frais', null, event)">
                 <div class="sidebar-icon"><i class="fas fa-file-invoice-dollar"></i></div>
                 <span>Frais Scolaires</span>
             </a>
             
-            <a href="#" class="sidebar-item" onclick="showSection('rapports')">
+            <a href="#" class="sidebar-item" onclick="showSection('rapports', null, event)">
                 <div class="sidebar-icon"><i class="fas fa-chart-line"></i></div>
                 <span>Rapports & Bilan</span>
             </a>
         </div>
 
-        <!-- Main Content -->
         <div class="main-content">
-            <!-- Header -->
             <div class="header">
                 <div class="header-left">
                     <button class="mobile-menu-toggle" onclick="toggleSidebar()">
@@ -850,16 +847,14 @@
                 </div>
             </div>
 
-            <!-- Content Area -->
             <div class="content-area">
 
-                <!-- Section: Aperçu (Dashboard Rapide) -->
                 <section id="dashboard" class="section">
                     <div class="stats-grid">
                         <div class="stat-card">
                             <div class="stat-info">
                                 <span class="stat-title">Recettes du jour</span>
-                                <span class="stat-value">{{ montant_du_jour }} FC</span>
+                                <span class="stat-value" id="stat-montant-jour">{{ montant_du_jour }} FC</span>
                             </div>
                             <div class="stat-icon green">
                                 <i class="fas fa-arrow-trend-up"></i>
@@ -868,7 +863,7 @@
                         <div class="stat-card">
                             <div class="stat-info">
                                 <span class="stat-title">Paiements en attente</span>
-                                <span class="stat-value">12</span>
+                                <span class="stat-value">...</span>
                             </div>
                             <div class="stat-icon orange">
                                 <i class="fas fa-clock-rotate-left"></i>
@@ -877,7 +872,7 @@
                         <div class="stat-card">
                             <div class="stat-info">
                                 <span class="stat-title">Total Élèves en règle</span>
-                                <span class="stat-value">{{ pourcentage }}%</span>
+                                <span class="stat-value" id="stat-pourcentage">{{ pourcentage }}%</span>
                             </div>
                             <div class="stat-icon blue">
                                 <i class="fas fa-user-check"></i>
@@ -885,7 +880,6 @@
                         </div>
                     </div>
                     
-                    <!-- Raccourcis ou graphe générique ici si désiré -->
                     <div style="background: white; padding: 30px; border-radius: 16px; border: 1px solid var(--border-color); text-align: center; color: var(--text-secondary);">
                         <i class="fas fa-chart-bar" style="font-size: 48px; color: #cbd5e1; margin-bottom: 16px;"></i>
                         <h3>Synthèse globale de l'année en cours</h3>
@@ -893,19 +887,17 @@
                     </div>
                 </section>
 
-                <!-- Section: Frais Scolaires -->
                 <section id="frais" class="section hidden">
                     <div class="finance-layout">
-                        <!-- Formulaire Création/Configuration Frais -->
                         <div class="form-container">
                             <div class="form-header">
-                                <h2 class="form-title">Nouveau Type de Frais</h2>
+                                <h2 class="form-title">Nouveau paiement</h2>
                             </div>
-                            <form  action="" id="formPaiement" method="post">
+                            <form action="" id="formPaiement" method="post">
                                 {% csrf_token %}
                                 <div class="form-group">
                                     <label for="rechercheEleve">Eleve</label>
-                                    <input type="text" id="rechercheEleve" name="rechercheEleve" placeholder="Ex: Entrer le nom de l'eleve..." required>
+                                    <input type="text" id="rechercheEleve" name="rechercheEleve" placeholder="Ex: Entrer le nom de l'eleve..." autocomplete="off" required>
                                     <input type="hidden" id="eleve_id" name="eleve_id">
                                     <div class="suggestion" id="suggestion"></div>
                                 </div>
@@ -926,7 +918,6 @@
                             </form>
                         </div>
 
-                        <!-- Tableau des frais configurés -->
                         <div class="table-container">
                             <div class="table-toolbar">
                                 <div class="search-box">
@@ -941,6 +932,7 @@
                                 <table class="table" id="table-frais">
                                     <thead>
                                         <tr>
+                                            <th>Ref</th>
                                             <th>Eleve</th>
                                             <th>Montant</th>
                                             <th>Date</th>
@@ -952,6 +944,7 @@
                                     <tbody>
                                         {% for paiement in paiements %}
                                         <tr>
+                                            <td><strong style="color: var(--text-primary);">{{ paiement.reference }}</strong></td>
                                             <td><strong style="color: var(--text-primary);">{{ paiement.eleve.nom }} {{ paiement.eleve.postnom }} {{ paiement.eleve.prenom }}</strong></td>
                                             <td class="amount-cell">{{ paiement.montant }}</td>
                                             <td>{{ paiement.date | date:"d/m/Y" }}</td>
@@ -960,7 +953,8 @@
                                             <td>
                                                 <div class="action-buttons">
                                                     <button class="btn-action edit" title="Modifier"><i class="fas fa-pen"></i></button>
-                                                    <a href="#" onclick="supprimerPaiement('{{ paiement.id }}'); return false;" class="btn-action delete" title="Supprimer"><i class="fas fa-trash"></i></a>
+                                                    <a href="#" onclick="supprimerPaiement(this, '{{ paiement.id }}'); return false;" class="btn-action delete" title="Supprimer"><i class="fas fa-trash"></i></a>
+                                                    <a href="{% url 'finance:recu' paiement.reference %}" class="btn-action print" title="Imprimer"><i class="fas fa-print"></i></a>
                                                 </div>
                                             </td>
                                         </tr>
@@ -972,7 +966,6 @@
                     </div>
                 </section>
 
-                <!-- Section: Rapports -->
                 <section id="rapports" class="section hidden">
                     <div class="report-header">
                         <div>
@@ -982,22 +975,24 @@
                         <div class="report-filters">
                             <div class="form-group">
                                 <label>Classe</label>
-                                <select>
+                                <select id="select_classe_rapport">
                                     <option value="all">Toutes</option>
-                                    <option value="1">1ère Année</option>
+                                    {% for c in classes %}
+                                    <option value="{{ c.id }}">{{ c.classe }}</option>
+                                    {% endfor %}
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label>Période</label>
-                                <select>
+                                <label>Période (montant payé)</label>
+                                <select id="select_periode_rapport">
+                                    <option value="year" selected>Année scolaire (tout)</option>
                                     <option value="today">Aujourd'hui</option>
                                     <option value="week">Cette semaine</option>
                                     <option value="month">Ce mois</option>
-                                    <option value="year" selected>Cette année</option>
                                 </select>
                             </div>
-                            <div class="form-group" style="display: flex; align-items: flex-end;">
-                                <button class="btn" style="background: var(--button-primary); color: white; border-color: var(--button-primary); height: 48px; width: 100%;">
+                            <div class="form-group">
+                                <button class="btn btn-filter-small" onclick="filtrerRapports()" style="background: var(--button-primary); color: white; border-color: var(--button-primary); width: 100%;">
                                     <i class="fas fa-filter"></i> Filtrer
                                 </button>
                             </div>
@@ -1006,51 +1001,31 @@
 
                     <div class="table-container">
                         <div class="table-toolbar">
-                            <h3 style="margin:0; font-size: 1rem; color: var(--text-primary);">État des paiements récents</h3>
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" placeholder="Rechercher un élève..." onkeyup="filterTable(this, 'table-rapports')">
+                            </div>
+                            <span id="rapport-periode-badge" class="rapport-periode-badge" style="display:none;"></span>
                             <button class="btn">
                                 <i class="fas fa-print"></i> Imprimer le bilan
                             </button>
                         </div>
                         <div class="table-responsive">
-                            <table class="table">
+                            <table class="table" id="table-rapports">
                                 <thead>
                                     <tr>
-                                        <th>Date</th>
-                                        <th>Élève</th>
+                                        <th>Elève</th>
                                         <th>Classe</th>
-                                        <th>Motif (Frais)</th>
-                                        <th>Montant Payé</th>
-                                        <th>Reçu N°</th>
-                                        <th>Statut</th>
+                                        <th>Montant Total (année)</th>
+                                        <th id="th-montant-paye">Montant Payé</th>
+                                        <th>Reste à Payer (année)</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="tbody-rapports">
                                     <tr>
-                                        <td>12 Mars 2026</td>
-                                        <td><strong>Jean Dupont</strong></td>
-                                        <td>1ère Année</td>
-                                        <td>Minerval T1</td>
-                                        <td class="amount-cell" style="color: var(--finance-green);">+ 120.00 $</td>
-                                        <td>#REC-2026-001</td>
-                                        <td><span class="badge success">Encaissé</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td>11 Mars 2026</td>
-                                        <td><strong>Marie Curie</strong></td>
-                                        <td>2ème Année</td>
-                                        <td>Frais d'inscription</td>
-                                        <td class="amount-cell" style="color: var(--finance-green);">+ 50.00 $</td>
-                                        <td>#REC-2026-002</td>
-                                        <td><span class="badge success">Encaissé</span></td>
-                                    </tr>
-                                     <tr>
-                                        <td>10 Mars 2026</td>
-                                        <td><strong>Albert E.</strong></td>
-                                        <td>1ère Année</td>
-                                        <td>Minerval T1</td>
-                                        <td class="amount-cell" style="color: var(--finance-orange);">+ 60.00 $ (Acompte)</td>
-                                        <td>#REC-2026-003</td>
-                                        <td><span class="badge warning">Partiel</span></td>
+                                        <td colspan="5" style="text-align:center; padding: 30px; color: #64748b;">
+                                            Ouvrez cet onglet ou cliquez sur « Filtrer » pour charger le bilan.
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -1063,32 +1038,41 @@
     </div>
 
     <script>
-        function showSection(sectionId, element = null) {
-            // Cacher toutes les sections
+        function showSection(sectionId, element = null, evt = null) {
+            const target = document.getElementById(sectionId);
+            if (!target) {
+                console.error('Section introuvable:', sectionId);
+                return;
+            }
+            if (evt) evt.preventDefault();
+
             document.querySelectorAll('.section').forEach(sec => {
                 sec.classList.add('hidden');
             });
-            // Afficher la section demandée
-            document.getElementById(sectionId).classList.remove('hidden');
+            target.classList.remove('hidden');
 
-            // Mettre à jour la sidebar
             document.querySelectorAll('.sidebar-item').forEach(item => {
                 item.classList.remove('active');
             });
             if (element) {
                 element.classList.add('active');
-            } else if (typeof event !== 'undefined' && event && event.currentTarget) {
-                event.currentTarget.classList.add('active');
+            } else if (evt && evt.currentTarget) {
+                evt.currentTarget.classList.add('active');
             }
 
-            // Fermer menu mobile si ouvert
             if(window.innerWidth <= 992) {
                 toggleSidebar();
             }
             
-            // Mettre à jour l'URL sans recharger
             if(window.history.pushState) {
                 window.history.pushState(null, null, '#' + sectionId);
+            }
+
+            if (sectionId === 'frais') {
+                initRechercheEleve();
+            }
+            if (sectionId === 'rapports') {
+                filtrerRapports();
             }
         }
 
@@ -1097,7 +1081,10 @@
             document.querySelector('.sidebar-overlay').classList.toggle('active');
         }
 
-        document.querySelector('.sidebar-overlay').addEventListener('click', toggleSidebar);
+        const sidebarOverlay = document.querySelector('.sidebar-overlay');
+        if (sidebarOverlay) {
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+        }
 
         function filterTable(input, tableId) {
             const filter = input.value.toUpperCase();
@@ -1120,82 +1107,186 @@
             }
         }
         
-        // Initialiser la première vue
-        document.addEventListener('DOMContentLoaded', () => {
-             if(window.location.hash) {
-                 const sectionId = window.location.hash.substring(1);
-                 const item = document.querySelector(`a[onclick*="showSection('${sectionId}')"]`);
-                 if(item) {
-                     showSection(sectionId, item);
-                 } else {
-                     showSection('dashboard');
-                 }
-             } else {
-                 showSection('dashboard');
-             }
-             // Aperçu est affiché par défaut au chargement
-             recherche_eleve();
-        });
+        function formatNomEleve(eleve) {
+            return [eleve.nom, eleve.postnom, eleve.prenom].filter(Boolean).join(' ');
+        }
 
-        function recherche_eleve(){
+        function resetSelectionEleve() {
+            const eleveId = document.getElementById('eleve_id');
+            const montantRestant = document.getElementById('montant_restant');
+            if (eleveId) eleveId.value = '';
+            if (montantRestant) {
+                montantRestant.innerHTML = '';
+                delete montantRestant.dataset.max;
+            }
+        }
+
+        function afficherMontantRestant(montant, classe) {
+            const montantRestant = document.getElementById('montant_restant');
+            if (!montantRestant) return;
+            montantRestant.dataset.max = montant;
+            if (montant <= 0) {
+                montantRestant.innerHTML = 'Cet élève est à jour (solde : 0 FC)';
+                montantRestant.style.color = '#64748b';
+            } else {
+                const classeTxt = classe ? ' — ' + classe : '';
+                montantRestant.innerHTML = 'Reste à payer : <strong>' + montant + ' FC</strong>' + classeTxt;
+                montantRestant.style.color = 'green';
+            }
+            validerMontant();
+        }
+
+        function selectionnerEleve(eleve) {
             const input = document.getElementById('rechercheEleve');
             const suggestion = document.getElementById('suggestion');
-            
-            input.addEventListener('keyup', function(){
-                const value = input.value;
-                if(value.length < 2){
+            const eleveId = document.getElementById('eleve_id');
+            if (!input || !eleveId) return;
+
+            input.value = formatNomEleve(eleve);
+            eleveId.value = eleve.id;
+            if (suggestion) {
+                suggestion.innerHTML = '';
+                suggestion.classList.remove('open');
+            }
+
+            if (typeof eleve.reste === 'number') {
+                afficherMontantRestant(eleve.reste, eleve.classe);
+            }
+            recherche_frais_classe();
+        }
+
+        function initRechercheEleve() {
+            const input = document.getElementById('rechercheEleve');
+            const suggestion = document.getElementById('suggestion');
+            if (!input || !suggestion) return;
+            if (input.dataset.searchBound === '1') return;
+            input.dataset.searchBound = '1';
+
+            let debounceTimer;
+            let lastQuery = '';
+
+            function fermerSuggestions(e) {
+                if (!input.contains(e.target) && !suggestion.contains(e.target)) {
+                    suggestion.classList.remove('open');
+                }
+            }
+            document.addEventListener('click', fermerSuggestions);
+
+            input.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                const value = input.value.trim();
+                const eleveIdField = document.getElementById('eleve_id');
+                if (eleveIdField && eleveIdField.value && value !== lastQuery) {
+                    resetSelectionEleve();
+                }
+
+                if (value.length < 2) {
                     suggestion.innerHTML = '';
+                    suggestion.classList.remove('open');
                     return;
                 }
-                
-                fetch(`/finance/recherche_eleve/?q=${value}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        suggestion.innerHTML = '';
-                        data.forEach(eleve => {
-                            const div = document.createElement('div');
-                            div.textContent = eleve.nom + ' ' + eleve.prenom + ' ' + eleve.postnom;
-                            div.addEventListener('click', function(){
-                                input.value = eleve.nom + ' ' + eleve.prenom + ' ' + eleve.postnom;
-                                suggestion.innerHTML = '';
-                                document.getElementById('eleve_id').value = eleve.id;
-                                console.log(eleve);
-                                recherche_frais_classe(); // Déclencher la recherche de frais ici
+
+                suggestion.innerHTML = '<div class="suggestion-status"><i class="fas fa-spinner fa-spin"></i> Recherche...</div>';
+                suggestion.classList.add('open');
+
+                debounceTimer = setTimeout(function () {
+                    fetch('/finance/recherche_eleve/?q=' + encodeURIComponent(value))
+                        .then(function (response) {
+                            if (!response.ok) throw new Error('HTTP ' + response.status);
+                            return response.json();
+                        })
+                        .then(function (data) {
+                            suggestion.innerHTML = '';
+                            if (!Array.isArray(data) || data.length === 0) {
+                                suggestion.innerHTML = '<div class="suggestion-status">Aucun élève trouvé</div>';
+                                suggestion.classList.add('open');
+                                return;
+                            }
+                            data.forEach(function (eleve) {
+                                const div = document.createElement('div');
+                                div.className = 'suggestion-item';
+                                const nom = formatNomEleve(eleve);
+                                const meta = [eleve.classe, eleve.matricule].filter(Boolean).join(' · ');
+                                const resteTxt = (typeof eleve.reste === 'number' && eleve.reste > 0)
+                                    ? 'Reste : ' + eleve.reste + ' FC'
+                                    : 'Solde : 0 FC';
+                                div.innerHTML = '<strong>' + nom + '</strong><span>' + meta + ' — ' + resteTxt + '</span>';
+                                div.addEventListener('mousedown', function (e) {
+                                    e.preventDefault();
+                                    lastQuery = nom;
+                                    selectionnerEleve(eleve);
+                                });
+                                suggestion.appendChild(div);
                             });
-                            suggestion.appendChild(div);
+                            suggestion.classList.add('open');
+                        })
+                        .catch(function (error) {
+                            console.error('Erreur recherche élève:', error);
+                            suggestion.innerHTML = '<div class="suggestion-status error">Erreur de recherche</div>';
+                            suggestion.classList.add('open');
                         });
-                    });
+                }, 200);
             });
         }
 
+        function initComptabilitePage() {
+            const defaultSection = 'dashboard';
+            const defaultItem = document.querySelector(
+                'a[onclick*="showSection(\'' + defaultSection + '\')"]'
+            );
+
+            if (window.location.hash && window.location.hash.length > 1) {
+                const sectionId = window.location.hash.substring(1);
+                const item = document.querySelector(
+                    'a[onclick*="showSection(\'' + sectionId + '\')"]'
+                );
+                if (item) {
+                    showSection(sectionId, item);
+                    return;
+                }
+            }
+
+            showSection(defaultSection, defaultItem);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initComptabilitePage);
+        } else {
+            initComptabilitePage();
+        }
+            
         function recherche_frais_classe(){
             const eleve_id = document.getElementById('eleve_id').value;
             const montant_restant = document.getElementById('montant_restant');
-            if (!eleve_id) return; // Ne rien faire si on n'a pas sélectionné d'élève
+            if (!eleve_id || !montant_restant) return;
             
-            fetch(`/finance/recherche_frais_classe/?eleve_id=${eleve_id}`)
-                .then(response => response.json())
-                .then(data => {
+            fetch('/finance/recherche_frais_classe/?eleve_id=' + encodeURIComponent(eleve_id))
+                .then(function(response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
+                .then(function(data) {
                     if (data.exists){
-                        montant_restant.dataset.max = data.montant; // Stocker pour validerMontant
-                        montant_restant.innerHTML = `le montant à payer est de ${data.montant} FC`;
-                        montant_restant.style.color = 'green';
-                        validerMontant(); // Valider le champ immédiatement
-                    }
-                    else{
-                        montant_restant.dataset.max = 0; // Aucun frais
-                        montant_restant.innerHTML = `${data.message || 'Aucun frais configuré'}`;
+                        afficherMontantRestant(data.montant, data.classe);
+                    } else {
+                        montant_restant.dataset.max = 0;
+                        montant_restant.innerHTML = data.message || 'Aucun frais configuré';
                         montant_restant.style.color = 'red';
-                        validerMontant(); // Verrouiller le bouton si pas de frais
+                        validerMontant();
                     }
+                })
+                .catch(function(error) {
+                    console.error('Erreur frais classe:', error);
+                    montant_restant.innerHTML = 'Impossible de charger le montant restant';
+                    montant_restant.style.color = 'red';
                 });
         }
 
-        // Fonction pour valider le montant saisi
         function validerMontant() {
             const inputMontant = document.getElementById('frais_montant');
-            // Trouver le bouton de soumission le plus proche (dans le formulaire de création de frais)
-            const btnSubmit = document.querySelector('#rechercheEleve').closest('form').querySelector('button[type="submit"]');
+            const form = document.getElementById('formPaiement');
+            if(!form || !inputMontant) return;
+            const btnSubmit = form.querySelector('button[type="submit"]');
             const montant_restant = document.getElementById('montant_restant');
             
             const montantSaisi = parseFloat(inputMontant.value) || 0;
@@ -1226,54 +1317,98 @@
                     btnSubmit.style.cursor = 'pointer';
                 }
             } else {
-                // Pas de max ou pas appelé
                 btnSubmit.disabled = false;
                 btnSubmit.style.opacity = '1';
                 btnSubmit.style.cursor = 'pointer';
             }
         }
 
-        // Ecouteur sur le champ montant
-        document.getElementById('frais_montant').addEventListener('input', validerMontant);
+        if(document.getElementById('frais_montant')) {
+            document.getElementById('frais_montant').addEventListener('input', validerMontant);
+        }
 
-        // Fonction pour soumettre le formulaire de paiement
-        document.getElementById('formPaiement').addEventListener('submit', function(e){
-            e.preventDefault();
-            let form = this;
-            let formData = new FormData(form);
-            
-            fetch('{% url "create_paiement" %}', {
-                method: 'POST',
-                headers: {
-                    "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success){
-                    // Recharger la page pour afficher le paiement en restant sur la section frais
-                    window.location.hash = '#frais';
-                    window.location.reload();
-                }else{
-                    alert(data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Une erreur est survenue lors du paiement.');
+        if(document.getElementById('formPaiement')) {
+            document.getElementById('formPaiement').addEventListener('submit', function(e){
+                e.preventDefault();
+                let form = this;
+                let formData = new FormData(form);
+                const btnSubmit = form.querySelector('button[type="submit"]');
+                
+                const originalBtnContent = btnSubmit.innerHTML;
+                btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Traitement...';
+                btnSubmit.disabled = true;
+
+                fetch('{% url "finance:create_paiement" %}', {
+                    method: 'POST',
+                    headers: {
+                        "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    btnSubmit.innerHTML = originalBtnContent;
+                    btnSubmit.disabled = false;
+
+                    if (data.success){
+                        window.open(data.redirect, '_blank');
+
+                        if(data.stats) {
+                            document.getElementById('stat-montant-jour').textContent = data.stats.montant_du_jour + ' FC';
+                            document.getElementById('stat-pourcentage').textContent = data.stats.pourcentage + '%';
+                        }
+
+                        const tbody = document.querySelector('#table-frais tbody');
+                        if(tbody && data.new_payments) {
+                            data.new_payments.forEach(p => {
+                                const row = document.createElement('tr');
+                                row.innerHTML = `
+                                    <td><strong style="color: var(--text-primary);">${p.reference}</strong></td>
+                                    <td><strong style="color: var(--text-primary);">${p.eleve_nom}</strong></td>
+                                    <td class="amount-cell">${p.montant}</td>
+                                    <td>${p.date}</td>
+                                    <td>${p.motif}</td>
+                                    <td><span class="badge success"><i class="fas fa-check"></i> Actif</span></td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn-action edit" title="Modifier"><i class="fas fa-pen"></i></button>
+                                            <a href="#" onclick="supprimerPaiement(this, '${p.id}'); return false;" class="btn-action delete" title="Supprimer"><i class="fas fa-trash"></i></a>
+                                            <a href="${p.recu_url}" target="_blank" class="btn-action print" title="Imprimer"><i class="fas fa-print"></i></a>
+                                        </div>
+                                    </td>
+                                `;
+                                tbody.insertBefore(row, tbody.firstChild);
+                            });
+                        }
+
+                        form.reset();
+                        document.getElementById('eleve_id').value = '';
+                        document.getElementById('montant_restant').innerHTML = '';
+                    }else{
+                        alert(data.message);
+                    }
+                })
+                .catch(error => {
+                    btnSubmit.innerHTML = originalBtnContent;
+                    btnSubmit.disabled = false;
+                    console.error('Error:', error);
+                    alert('Une erreur est survenue lors du paiement.');
+                });
             });
-        });
+        }
 
-        // Fonction pour supprimer un paiement en AJAX
-        function supprimerPaiement(id) {
+        function supprimerPaiement(element, id) {
+            if(!confirm("Voulez-vous vraiment supprimer ce paiement ?")) return;
+
             fetch(`/finance/delete_paiement/${id}/`)
             .then(response => response.json())
             .then(data => {
                 if (data.success){
-                    // Recharger la page pour actualiser le tableau
-                    window.location.hash = '#frais';
-                    window.location.reload();
+                    element.closest('tr').remove();
+                    if(data.stats) {
+                        document.getElementById('stat-montant-jour').textContent = data.stats.montant_du_jour + ' FC';
+                        document.getElementById('stat-pourcentage').textContent = data.stats.pourcentage + '%';
+                    }
                 } else {
                     alert(data.message);
                 }
@@ -1282,6 +1417,83 @@
                 console.error('Error:', error);
                 alert('Une erreur est survenue lors de la suppression.');
             });
+        }
+
+        function filtrerRapports() {
+            const classe = document.getElementById('select_classe_rapport').value;
+            const periode = document.getElementById('select_periode_rapport').value;
+            const tbody = document.getElementById('tbody-rapports');
+            const thMontantPaye = document.getElementById('th-montant-paye');
+            const badgePeriode = document.getElementById('rapport-periode-badge');
+            if (!tbody) return;
+
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 30px;"><i class="fas fa-circle-notch fa-spin"></i> Chargement des données...</td></tr>';
+
+            const url = '/finance/ajax_rapports_financiers/?classe=' + encodeURIComponent(classe)
+                + '&periode=' + encodeURIComponent(periode)
+                + '&_=' + Date.now();
+
+            fetch(url, { cache: 'no-store' })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
+                .then(function (payload) {
+                    const data = Array.isArray(payload) ? payload : (payload.rows || []);
+                    const periodeLabel = payload.periode_label || 'Année scolaire';
+
+                    if (thMontantPaye) {
+                        thMontantPaye.textContent = payload.filtre_calendaire
+                            ? 'Payé sur la période'
+                            : 'Payé (année scolaire)';
+                    }
+                    if (badgePeriode) {
+                        badgePeriode.textContent = 'Période : ' + periodeLabel + ' — ' + data.length + ' élève(s)';
+                        badgePeriode.style.display = 'inline-block';
+                    }
+
+                    tbody.innerHTML = '';
+                    if (!data.length) {
+                        const msg = payload.filtre_calendaire
+                            ? 'Aucun paiement enregistré pour cette période.'
+                            : 'Aucun élève trouvé pour ce filtre.';
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 30px;">' + msg + '</td></tr>';
+                        return;
+                    }
+
+                    data.forEach(function (item) {
+                        const row = document.createElement('tr');
+                        const resteNumerique = parseFloat(item.reste) || 0;
+                        let badgeResteHtml;
+
+                        if (resteNumerique === 0) {
+                            badgeResteHtml = '<span class="badge-reste solde"><i class="fas fa-check-circle"></i> ' + item.reste + ' FC</span>';
+                        } else {
+                            badgeResteHtml = '<span class="badge-reste dette"><i class="fas fa-exclamation-circle"></i> ' + item.reste + ' FC</span>';
+                        }
+
+                        row.innerHTML =
+                            '<td><strong style="color: var(--text-primary);">' + item.eleve + '</strong></td>' +
+                            '<td>' + item.classe + '</td>' +
+                            '<td><strong>' + item.total_frais + ' FC</strong></td>' +
+                            '<td class="text-paye">' + item.total_paye + ' FC</td>' +
+                            '<td>' + badgeResteHtml + '</td>';
+                        tbody.appendChild(row);
+                    });
+                })
+                .catch(function (error) {
+                    console.error('Error:', error);
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: red; padding: 30px;">Erreur lors du chargement des données.</td></tr>';
+                });
+        }
+
+        const selectClasseRapport = document.getElementById('select_classe_rapport');
+        const selectPeriodeRapport = document.getElementById('select_periode_rapport');
+        if (selectClasseRapport) {
+            selectClasseRapport.addEventListener('change', filtrerRapports);
+        }
+        if (selectPeriodeRapport) {
+            selectPeriodeRapport.addEventListener('change', filtrerRapports);
         }
     </script>
 </body>

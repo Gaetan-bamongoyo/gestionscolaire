@@ -427,7 +427,7 @@
 
 <body>
     <div class="container">
-        <form id="formEleve" action="{% url 'modifier_eleve' %}" method="post" class="card">
+        <form id="formEleve" action="{% url 'scolaire:modifier_eleve' %}" method="post" class="card">
             {% csrf_token %}
             <div class="card-header">
                 <div style="display:flex; align-items:center; gap:10px;">

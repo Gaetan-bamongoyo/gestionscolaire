@@ -427,7 +427,7 @@
 
 <body>
     <div class="container">
-        <form id="formEleve" action="{% url 'enregistrement' %}" method="post" class="card">
+        <form id="formEleve" action="{% url 'scolaire:enregistrement' %}" method="post" class="card">
             {% csrf_token %}
             <div class="card-header">
                 <div style="display:flex; align-items:center; gap:10px;">
@@ -529,7 +529,7 @@
 
                 <!-- Étape 3 : Inscription -->
                 <div data-step="3" class="hidden">
-                    <h3>Détails d'inscription</h3>
+                    <h3>Détails d'inscription</h3> 
                     <div class="grid">
                         <div class="col-6">
                             <label for="classe">Classe</label>

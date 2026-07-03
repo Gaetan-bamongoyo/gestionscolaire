@@ -1,18 +1,36 @@
-import traceback
+import logging
+from django.db import IntegrityError
 from django.urls import reverse
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
+from django.db.models import Sum
 from datetime import date
 from .models import *
 from user.models import *
 from finance.models import *
-from django.contrib.auth import authenticate, login as auth_login, logout
-from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
-import django.db as transaction
+from finance.models import Frais, Paiement
+from gestionscolaire.fonctions import annee_active, get_eleve_for_user, repartitions_frais_classe
+
+logger = logging.getLogger(__name__)
 
 # Create your views here.
 
+@login_required
+def regenereMatricule(request):
+    if request.user.is_authenticated:
+        ecole = request.user.ecole
+        get_ecole = Ecole.objects.get(id = ecole.id)
+        dernier = Eleves.objects.filter(ecole = get_ecole).order_by('-id').first()
+        
+        numero = 1
+        if dernier and dernier.matricule:
+            matricule_net = dernier.matricule[1:]
+            numero = int(matricule_net) + 1
+        else:
+            numero = 1
+        return f"{get_ecole.nom.upper()[0]}{str(numero).zfill(6)}"
+ 
 @login_required
 def rechercheParent(request):
     telephone = request.GET.get('telephone_parent')
@@ -47,7 +65,7 @@ def rechercheEleve(request):
     if annee_id:
         annee_scolaire = AnneeScolaires.objects.filter(id=annee_id).first()
     else:
-        annee_scolaire = AnneeScolaires.objects.filter(ecole=request.user.ecole, is_active=True).first()
+        annee_scolaire = annee_active(request.user.ecole)
 
     if not (nom and postnom and prenom and annee_scolaire):
         return JsonResponse({'exists': False})
@@ -114,7 +132,7 @@ def inscriptionPage(request):
         # Afficher les classes en fonction de la section de l'école
         get_classe = Classes.objects.filter(section = section, section__ecole = ecole, is_active=True)
 
-        get_option = Options.objects.all()
+        get_option = Options.objects.filter(ecole=ecole, is_active=True)
 
         data = {
             'annee': get_annee,
@@ -135,6 +153,11 @@ def enregistreInscription(request):
             parent = Parents.objects.get(id=get_parent_id)
             parent.id
 
+            # recuperer la section de l'ecole pour verifier si c'est secondaire ou pas
+            ecole = request.user.ecole
+            section = request.user.section
+            matricule = regenereMatricule(request)
+
             # recuperer les informations de l'eleve
             get_nomeleve = data.get('nom_enfant')
             get_postnomeleve = data.get('postnom_enfant')
@@ -148,6 +171,7 @@ def enregistreInscription(request):
             
             # creer l'eleve
             get_eleve = Eleves.objects.create(
+                matricule = matricule,
                 nom = get_nomeleve,
                 postnom = get_postnomeleve,
                 prenom = get_prenomeleve,
@@ -157,33 +181,35 @@ def enregistreInscription(request):
                 telephone = get_telephoneeleve,
                 adresse = get_adresseeleve,
                 photo = get_photo,
-                parent = parent
+                parent = parent,
+                ecole = ecole
             )
             get_eleve.id
 
             # recuperer les informations de l'inscription
             get_classe = data.get('classe')
-            get_classe_id = Classes.objects.get(id = get_classe)
-            get_classe_id.id
-            get_annee = AnneeScolaires.objects.get(is_active = True)
+            get_classe_id = Classes.objects.get(id=get_classe, ecole=ecole, section=section)
+            get_annee = annee_active(ecole)
+            if not get_annee:
+                return redirect('scolaire:inscription')
 
-            # recuperer la section de l'ecole pour verifier si c'est secondaire ou pas
-            ecole = request.user.ecole
-            section = request.user.section
-
+            
             # verifier si l'eleve est deja inscrit pour eviter les doublons
             if Inscriptions.objects.filter(eleve = get_eleve.id, annee = get_annee).exists():
-                return redirect('inscription')
+                return redirect('scolaire:inscription')
             
-            Inscriptions.objects.create(
-                classe = get_classe_id,
-                eleve = get_eleve,
-                annee = get_annee,
-            )
-            return redirect('classe')
+            try:
+                Inscriptions.objects.create(
+                    classe = get_classe_id,
+                    eleve = get_eleve,
+                    annee = get_annee,
+                )
+            except IntegrityError:
+                return redirect('scolaire:inscription')
+            return redirect('scolaire:classe')
             
         else:
-            return redirect('eleve')
+            return redirect('scolaire:inscription')
 
 @login_required
 def settingPage(request):
@@ -192,14 +218,14 @@ def settingPage(request):
         section_possible = [
             "Primaire","Secondaire","Maternelle"
         ]
-        sections_enregistrees = Section.objects.values_list('section', flat=True)
+        sections_enregistrees = Section.objects.filter(ecole=request.user.ecole).values_list('section', flat=True)
         sections_disponible = [
             section for section in section_possible if section not in sections_enregistrees
         ]
 
         # recuperer les roles enregistrer deja
         role_disponible = [
-            "enseignant","controleur","comptable","secretaire", "super-admin","admin"
+            "enseignant","comptable"
         ]
 
         # recuperer les sections de l'ecole
@@ -209,11 +235,14 @@ def settingPage(request):
         get_users = Utilisateurs.objects.filter(ecole = request.user.ecole)
         get_classe = Classes.objects.filter(section = request.user.section, is_active=True)
         get_annee = AnneeScolaires.objects.filter(ecole = request.user.ecole)
+        # 
+        annee_actuelle = annee_active(request.user.ecole)
         # recuperer les informations de l'ecole
         get_ecole = request.user.ecole
 
-        get_frais = Frais.objects.filter(ecole = get_ecole, section = request.user.section )
-        get_repartition = RepartitionFrais.objects.filter(ecole = get_ecole, section = request.user.section).order_by('frais__classe__classe')
+        get_frais = Frais.objects.filter(ecole = get_ecole, section = request.user.section, annee = annee_actuelle).order_by('classe__classe')
+        get_frais_obligatoire = Frais.objects.filter(ecole = get_ecole, section = request.user.section, is_obligatoire=True, annee = annee_actuelle, type_frais='Scolarite').order_by('classe__classe')
+        get_repartition = RepartitionFrais.objects.filter(ecole = get_ecole, section = request.user.section, annee = annee_actuelle).order_by('frais__classe__classe')
         get_options = Options.objects.filter(ecole = get_ecole) 
 
         context = {
@@ -227,7 +256,8 @@ def settingPage(request):
             'list_frais': get_frais,
             'repartition_frais':get_repartition,
             'options': get_options,
-            'liste_section':get_sections
+            'liste_section':get_sections,
+            'frais_obligatoire': get_frais_obligatoire
         }
         return render(request, 'setting.html', context)
 
@@ -431,6 +461,7 @@ def classePage(request):
                         eleves_data.append({
                             'initials': initials,
                             'id': eleve.id,
+                            'matricule': eleve.matricule,
                             'nom_complet': f"{eleve.nom} {eleve.postnom} {eleve.prenom}",
                             'sexe': eleve.sexe,
                             'age': age,
@@ -457,17 +488,18 @@ def classePage(request):
                     
                 except Classes.DoesNotExist:
                     return JsonResponse({'error': 'Classe non trouvée'}, status=404)
-                except Exception as e:
-                    print("ERREUR COMPLETTE:")
-                    print(traceback.format_exc())
-                    return JsonResponse({'error': str(e)}, status=500)
+                except Exception:
+                    logger.exception("Erreur chargement élèves par classe")
+                    return JsonResponse({'error': 'Une erreur est survenue.'}, status=500)
         
         return render(request, 'classe.html', {'get_classe':get_classe})
 
 @login_required
 def modifierPage(request, id):
-    get_eleve = Eleves.objects.get(id = id)
-    return render(request, 'eleves/modifier.html', {'eleve':get_eleve})
+    eleve = get_eleve_for_user(request.user, id)
+    if not eleve:
+        return redirect('scolaire:classe')
+    return render(request, 'eleves/modifier.html', {'eleve': eleve})
 
 @login_required
 def modifierEleve(request):
@@ -507,7 +539,9 @@ def modifierEleve(request):
             get_adresseeleve = data.get('adresse_enfant')
             get_photo = request.FILES.get('photo')
 
-            eleve = Eleves.objects.get(id = get_id_eleve)
+            eleve = get_eleve_for_user(request.user, get_id_eleve)
+            if not eleve:
+                return redirect('scolaire:classe')
             
             # Eleves.objects.filter(id = get_id_eleve,).update(
             eleve.nom = get_nomeleve
@@ -518,12 +552,183 @@ def modifierEleve(request):
             eleve.datenaissance = get_datenaissance
             eleve.telephone = get_telephoneeleve
             eleve.adresse = get_adresseeleve
-            eleve.photo = get_photo
+            if get_photo:
+                eleve.photo = get_photo
             eleve.parent = parent
             eleve.save()
             # )
             print(get_datenaissance)
-            return redirect('classe')
+            return redirect('scolaire:classe')
 
+@login_required
+def profilEleve(request, id):
+    try:
 
+        # informations utilisateur
+        ecole = request.user.ecole
+        section = request.user.section
 
+        # récupération élève
+        eleve = get_eleve_for_user(request.user, id)
+        if not eleve:
+            return redirect('scolaire:classe')
+
+        # année sélectionnée
+        annee_id = request.GET.get("annee")
+
+        if annee_id:
+            annee = AnneeScolaires.objects.get(id=annee_id, ecole=ecole)
+        else:
+            annee = annee_active(ecole)
+
+        # toutes les années pour le select
+        annees = AnneeScolaires.objects.filter(ecole=ecole ).order_by('-annee')
+
+        # inscription actuelle
+        inscription_actuelle = Inscriptions.objects.filter(eleve=eleve).select_related(
+            'classe','annee','classe__ecole').order_by('-dateinscription').first()
+
+        # inscription selon année choisie
+        inscription_annee = Inscriptions.objects.filter(
+            eleve=eleve, annee=annee).select_related('classe','annee' ).first()
+
+        # historique des inscriptions
+        inscriptions_all = Inscriptions.objects.filter(
+            eleve=eleve).select_related(
+            'classe', 'annee','classe__ecole').order_by('-dateinscription')
+
+        # classes disponibles
+        classe = Classes.objects.filter(
+            section=section,
+            section__ecole=ecole,
+            is_active=True
+        )
+
+        # réinscription
+        reinscription = 1
+
+        if inscription_actuelle and (
+            (annee and annee == inscription_actuelle.annee) or inscription_annee is not None
+        ):
+            reinscription = 0
+
+        # calcul âge
+        age = 0
+
+        if eleve.datenaissance:
+            today = date.today()
+            age = (today.year - eleve.datenaissance.year - ((today.month,today.day) < (eleve.datenaissance.month,eleve.datenaissance.day)))
+
+        # situation financière
+        situations_financieres = []
+
+        total_paye = 0
+        total_prevu = 0
+
+        # récupérer répartitions
+        if inscription_annee:
+            repartitions = repartitions_frais_classe(
+                inscription_annee.classe, ecole, section, annee
+            ).select_related('frais')
+        else:
+            repartitions = []
+
+        # boucle frais
+        for rep in repartitions:
+            paiements = Paiement.objects.filter(
+                eleve=eleve,
+                frais=rep,
+                annee=annee
+            )
+            montant_paye = paiements.aggregate(
+                total=Sum('montant')
+            )['total'] or 0
+            montant_prevu = rep.montant
+            reste = montant_prevu - montant_paye
+            total_paye += montant_paye
+            total_prevu += montant_prevu
+
+            # statut
+            if reste <= 0:
+                statut = 'Soldé'
+            elif montant_paye > 0:
+                statut = 'Partiellement payé'
+            else:
+                statut = 'Non payé'
+
+            situations_financieres.append({
+                'id': rep.id,
+                'motif': rep.motif,
+                'montant_prevu': montant_prevu,
+                'montant_paye': montant_paye,
+                'reste': reste,
+                'statut': statut,
+                'date': (paiements.last().date if paiements.exists() else None)
+            })
+
+        # dette totale
+        dette_totale = total_prevu - total_paye
+        context = {
+            'eleve': eleve,
+            'inscription': inscription_annee,
+            'inscriptions_all': inscriptions_all,
+            'situations': situations_financieres,
+            'total_paye': total_paye,
+            'total_prevu': total_prevu,
+            'dette_totale': dette_totale,
+            'age': age,
+            'today': date.today(),
+            'reinscription': reinscription,
+            'annee_active': annee,
+            'annees': annees,
+            'classe': classe
+        }
+        
+        return render(
+            request,
+            'eleves/profil.html',
+            context
+        )
+    except Eleves.DoesNotExist:
+        return redirect('scolaire:classe')
+
+@login_required
+def uploadPhoto(request, id):
+    eleve = get_eleve_for_user(request.user, id)
+    if not eleve:
+        return redirect('scolaire:classe')
+    if request.method == 'POST':
+        photo = request.FILES.get('photo')
+        if photo:
+            eleve.photo = photo
+            eleve.save()
+    return redirect(reverse('scolaire:profil_eleve', args=[id]))
+
+@login_required
+def reinscrireEleve(request, id):
+    if request.method == 'POST':
+        try:
+            eleve = get_eleve_for_user(request.user, id)
+            if not eleve:
+                return JsonResponse({'success': False, 'message': 'Accès refusé.'}, status=403)
+            annee = annee_active(request.user.ecole)
+            if not annee:
+                return JsonResponse({'success': False, 'message': 'Aucune année scolaire active.'})
+            classe_id = request.POST.get('classe')
+            classe = Classes.objects.get(id=classe_id, ecole=request.user.ecole, section=request.user.section)
+            
+            # Vérifier si l'élève est déjà inscrit pour cette année
+            if Inscriptions.objects.filter(eleve=eleve, annee=annee).exists():
+                return JsonResponse({'success': False, 'message': 'L\'élève est déjà inscrit pour cette année.'})
+            
+            # Créer une nouvelle inscription
+            Inscriptions.objects.create(
+                eleve=eleve,
+                classe=classe,
+                annee=annee
+            )
+            return redirect(reverse('scolaire:profil_eleve', args=[id]))
+        except Eleves.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Élève non trouvé.'})
+    else:
+        return JsonResponse({'success': False, 'message': 'Requête invalide.'})

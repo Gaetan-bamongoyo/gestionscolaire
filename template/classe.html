@@ -616,7 +616,7 @@
                     <i class="fas fa-file-export"></i>
                     Exporter
                 </button>
-                <a class="btn btn-primary" href="{% url 'inscription' %}">
+                <a class="btn btn-primary" href="{% url 'scolaire:inscription' %}">
                     <i class="fas fa-user-plus"></i>
                     Nouvelle inscription
                 </a>
@@ -665,12 +665,10 @@
                     <thead>
                     <tr>
                         <th><input type="checkbox" class="checkbox"></th>
+                        <th>Matricule</th>
                         <th>Nom complet</th>
                         <th>Sexe</th>
                         <th>Âge</th>
-                        <th>Lieu et Date de naissance</th>
-                        <th>Téléphone</th>
-                        <th>Parent</th>
                         <th>Action</th>
                     </tr>
                     </thead>
@@ -711,7 +709,7 @@
     function updateStudentsTable(students) {
         const tbody = document.querySelector('.table tbody');
         tbody.innerHTML = '';
-        const baseModifierUrl = "{% url 'modifier_page' 0 %}"
+        const baseModifierUrl = "{% url 'scolaire:modifier_page' 0 %}"
 
         if (!students || students.length === 0) {
             tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 20px;">Aucun élève dans cette classe</td></tr>';
@@ -725,14 +723,14 @@
                 <td>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <div class="avatar">${student.initials}</div>
-                        ${student.nom_complet}
+                        ${student.matricule}
                     </div>
+                </td>
+                <td>
+                    ${student.nom_complet}
                 </td>
                 <td>${student.sexe || '-'}</td>
                 <td>${student.age || '-'}</td>
-                <td>${student.lieu_naissance || '-'}, ${student.date_naissance || '-'}</td>
-                <td>${student.telephone || '-'}</td>
-                <td>${student.parent || '-'}</td>
                 <td class="table-actions">
                     <a href="${baseModifierUrl.replace('0', student.id)}"><i class="fas fa-edit" title="Mettre à jour" style="color: #2563eb;"></i></a>
                     <i class="fas fa-money-bill-wave" title="Paiements" style="color: #16a34a;"></i>

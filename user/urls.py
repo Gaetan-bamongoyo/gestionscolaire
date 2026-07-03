@@ -11,7 +11,8 @@ urlpatterns = [
     path('nouveau_utilisateur/', nouveau_utilisateur, name='nouveau_utilisateur'),
     path('update_ecole', update_ecole, name='update_ecole'),
     path('nouvelle_section', nouvelle_section, name='nouvelle_section'),
-    path('update_profile', update_profile, name='update_profile')
+    path('update_profile', update_profile, name='update_profile'),
+    path('upload_logo', upload_photo, name='upload_logo')
 ]
 
 

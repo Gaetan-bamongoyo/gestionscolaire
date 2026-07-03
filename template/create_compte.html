@@ -268,8 +268,22 @@
                         <input type="text" id="schoolName" placeholder="Ex: Collège Horizon" name="nom_ecole">
                     </div>
                     <div class="input-group">
+                        <label>Province</label>
+                        <select id="province_ecole" name="province_ecole">
+                            <option value="">Sélectionnez votre province</option>
+                            <option value="Nord-kivu">Nord-kivu</option>
+                            <option value="Haut-Uele">Haut-Uele</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Ville</label>
+                        <select id="ville_ecole" name="ville_ecole">
+                            <option value="">Sélectionnez votre ville</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
                         <label>Adresse</label>
-                        <input type="text" id="address" placeholder="N° / Rue / Quartier" name="adresse_ecole">
+                        <input type="text" id="address" placeholder="N° / Avenue / Quartier" name="adresse_ecole">
                     </div>
                     <div class="input-group">
                         <label>Téléphone</label>
@@ -301,6 +315,7 @@
                     <select id="section" name="section">
                         <option value="">Sélectionnez une section</option>
                         <option value="Primaire">Primaire</option>
+                        <option value="Secondaire">Secondaire</option>
                     </select>
                 </div>
                 <div class="btn-group">
@@ -312,6 +327,27 @@
     </div>
 
     <script>
+        const villes = {
+                "Nord-kivu": ["Goma", "Butembo"],
+                "Haut-Uele": ["Isiro", "Dungu"]
+            };
+
+            const province = document.getElementById("province_ecole");
+            const ville = document.getElementById("ville_ecole");
+
+            province.addEventListener("change", function(){
+                const valeur = this.value;
+
+                ville.innerHTML = '<option value="">Sélectionnez votre ville</option>';
+
+                villes[valeur].forEach(function(v){
+                    const option = document.createElement("option");
+                    option.value = v;
+                    option.textContent = v;
+
+                    ville.appendChild(option);
+                })
+            })
         document.addEventListener("DOMContentLoaded", () => {
             const multiStepForm = document.getElementById("multiStepForm");
             const nextBtns = document.querySelectorAll(".btn-next");

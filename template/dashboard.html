@@ -721,6 +721,207 @@
             }
         }
 
+        /* --- Recherche Rapide Élèves --- */
+        .search-section {
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            color: var(--text-muted);
+            font-size: 1rem;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+
+        #dashboardSearchEleve {
+            width: 100%;
+            padding: 12px 14px 12px 42px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            color: var(--text-dark);
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #dashboardSearchEleve:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        #dashboardSearchEleve:focus+.search-icon {
+            color: var(--primary);
+        }
+
+        .search-badge {
+            position: absolute;
+            right: 12px;
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            font-size: 0.72rem;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 500;
+            pointer-events: none;
+        }
+
+        .search-suggestions-container {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            margin-top: 6px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #ffffff;
+            max-height: 320px;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            z-index: 50;
+            animation: slideDown 0.18s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background-color 0.2s, transform 0.15s;
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-result-item:hover {
+            background-color: #f8fafc;
+        }
+
+        .search-result-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .student-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .student-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Thèmes de couleur selon le genre */
+        .student-avatar.male {
+            background: linear-gradient(135deg, #e0f2fe, #dbeafe);
+            color: #2563eb;
+        }
+
+        .student-avatar.female {
+            background: linear-gradient(135deg, #fce7f3, #fbcfe8);
+            color: #db2777;
+        }
+
+        .student-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .student-name {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .student-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .student-meta .meta-badge {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .student-meta .meta-classe {
+            color: var(--primary-dark);
+            font-weight: 500;
+        }
+
+        .search-result-right a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--primary);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            text-decoration: none;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .search-result-right a:hover {
+            background: var(--primary-dark);
+            transform: scale(1.02);
+        }
+
+        .search-status-message {
+            padding: 16px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .search-status-message i {
+            margin-right: 6px;
+        }
+
         /* Prévention du scroll du body quand le menu mobile est ouvert */
         body.menu-open {
             overflow: hidden;
@@ -742,28 +943,35 @@
                     <span>Tableau de bord scolaire</span>
                 </div>
             </div>
-        
+
             <nav class="sidebar-menu">
                 <div class="menu-title">Navigation</div>
                 <ul class="menu-list">
                     {% if user.role == "super-admin" or user.role == "admin" %}
                     <li class="menu-item">
-                        <a href="{% url 'classe' %}">
+                        <a href="{% url 'scolaire:classe' %}">
                             <span class="icon"><i class="fas fa-pen-to-square"></i></span>
                             <span class="label">Inscriptions</span>
                             <span class="chevron"><i class="fas fa-chevron-right"></i></span>
                         </a>
                     </li>
                     <li class="menu-item">
-                        <a href="{% url 'cours' %}">
-                            <span class="icon"><i class="fas fa-chart-line"></i></span>
-                            <span class="label">Gestion des points</span>
+                        <a href="{% url 'finance:comptabilite' %}">
+                            <span class="icon"><i class="fas fa-money-bill-1"></i></span>
+                            <span class="label">Comptabilite</span>
+                            <span class="chevron"><i class="fas fa-chevron-right"></i></span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="{% url 'scolaire:setting' %}">
+                            <span class="icon"><i class="fas fa-gear"></i></span>
+                            <span class="label">Parametre</span>
                             <span class="chevron"><i class="fas fa-chevron-right"></i></span>
                         </a>
                     </li>
                     {% elif user.role == "comptable" %}
                     <li class="menu-item">
-                        <a href="{% url 'comptabilite' %}">
+                        <a href="{% url 'finance:comptabilite' %}">
                             <span class="icon"><i class="fas fa-money-bill-1"></i></span>
                             <span class="label">Comptabilite</span>
                             <span class="chevron"><i class="fas fa-chevron-right"></i></span>
@@ -826,44 +1034,35 @@
                         </p>
                     </div>
 
-                    <div class="quick-actions">
-                        {% if user.role == 'super-admin' or user.role == 'admin' %}
-                        <a href="{% url 'classe' %}" class="quick-action">
-                            <strong><i class="fas fa-user-plus"></i> Nouvelle inscription</strong>
-                            <span>Créer ou mettre à jour le dossier d’un élève.</span>
-                        </a>
-                        <a href="{% url 'cours' %}" class="quick-action">
-                            <strong><i class="fas fa-pen-clip"></i> Encoder des notes</strong>
-                            <span>Enregistrer les points des évaluations récentes.</span>
-                        </a>
-                        <a href="{% url 'cours' %}" class="quick-action">
-                            <strong><i class="fas fa-file-lines"></i> Consulter les bulletins</strong>
-                            <span>Visualiser les moyennes et résultats par classe.</span>
-                    </a>
-                    
-                    <a href="{% url 'setting' %}" class="quick-action">
-                        <strong><i class="fas fa-gear"></i> Paramètres</strong>
-                        <span>Configurer années, options, classes et utilisateurs.</span>
-                        </a>
-                    {% endif %}
+                    <!-- Section Recherche Rapide Élèves -->
+                    <div class="search-section">
+                        <div class="search-input-wrapper">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="dashboardSearchEleve"
+                                placeholder="Rechercher rapidement un élève inscrit (nom, matricule)..."
+                                autocomplete="off">
+                            <span class="search-badge">Année en cours</span>
+                        </div>
+                        <div id="searchSuggestions" class="search-suggestions-container" style="display: none;"></div>
                     </div>
 
                     <div class="stats-row">
                         <div class="stat-card">
                             <span class="stat-icon"><i class="fas fa-user-graduate"></i></span>
                             <span class="stat-label">Élèves</span>
-                            <span class="stat-value">—</span>
+                            <span class="stat-value">{{ total_eleves|default:"0" }}</span>
                         </div>
                         <div class="stat-card">
                             <span class="stat-icon"><i class="fas fa-chalkboard-user"></i></span>
                             <span class="stat-label">Classes</span>
-                            <span class="stat-value">—</span>
+                            <span class="stat-value">{{ total_classes|default:"0" }}</span>
                         </div>
                         <div class="stat-card">
-                            <span class="stat-icon"><i class="fas fa-book"></i></span>
-                            <span class="stat-label">Cours</span>
-                            <span class="stat-value">—</span>
+                            <span class="stat-icon"><i class="fas fa-users"></i></span>
+                            <span class="stat-label">Enseignants</span>
+                            <span class="stat-value">0</span>
                         </div>
+
                     </div>
                 </div>
 
@@ -953,6 +1152,98 @@
             window.addEventListener('resize', function () {
                 if (window.innerWidth > 900) closeMenu();
             });
+
+            // --- LOGIQUE DE RECHERCHE RAPIDE DES ELEVES ---
+            var searchInput = document.getElementById('dashboardSearchEleve');
+            var suggestionsContainer = document.getElementById('searchSuggestions');
+            var profileUrlTemplate = "{% url 'scolaire:profil_eleve' '00000000-0000-0000-0000-000000000000' %}";
+
+            if (searchInput && suggestionsContainer) {
+                var debounceTimer;
+
+                searchInput.addEventListener('input', function () {
+                    clearTimeout(debounceTimer);
+                    var query = searchInput.value.trim();
+
+                    if (query.length < 2) {
+                        suggestionsContainer.innerHTML = '';
+                        suggestionsContainer.style.display = 'none';
+                        return;
+                    }
+
+                    // Afficher le loader
+                    suggestionsContainer.innerHTML = '<div class="search-status-message"><i class="fas fa-spinner fa-spin"></i> Recherche en cours...</div>';
+                    suggestionsContainer.style.display = 'block';
+
+                    debounceTimer = setTimeout(function () { 
+                        fetch('/finance/recherche_eleve/?q=' + encodeURIComponent(query))
+                            .then(function (response) {
+                                return response.json();
+                            })
+                            .then(function (data) {
+                                suggestionsContainer.innerHTML = '';
+                                if (!data || data.length === 0) {
+                                    suggestionsContainer.innerHTML = '<div class="search-status-message"><i class="fas fa-search-minus"></i> Aucun élève trouvé</div>';
+                                    return;
+                                }
+
+                                data.forEach(function (eleve) {
+                                    var item = document.createElement('div');
+                                    item.className = 'search-result-item';
+
+                                    // Déterminer l'avatar (photo ou initiales avec dégradé par genre)
+                                    var avatarHtml = '';
+                                    var initials = (eleve.nom.charAt(0) + (eleve.prenom ? eleve.prenom.charAt(0) : '')).toUpperCase();
+                                    var genderClass = (eleve.sexe && (eleve.sexe.toLowerCase() === 'f' || eleve.sexe.toLowerCase() === 'femme' || eleve.sexe.toLowerCase() === 'féminin')) ? 'female' : 'male';
+
+                                    if (eleve.photo_url) {
+                                        avatarHtml = '<div class="student-avatar"><img src="' + eleve.photo_url + '" alt="' + eleve.nom + '"></div>';
+                                    } else {
+                                        avatarHtml = '<div class="student-avatar ' + genderClass + '">' + initials + '</div>';
+                                    }
+
+                                    // Bouton vers le profil
+                                    var profileUrl = profileUrlTemplate.replace('00000000-0000-0000-0000-000000000000', eleve.id);
+
+                                    item.innerHTML = `
+                                        <div class="search-result-left">
+                                            ${avatarHtml}
+                                            <div class="student-details">
+                                                <div class="student-name">${eleve.nom} ${eleve.postnom} ${eleve.prenom}</div>
+                                                <div class="student-meta">
+                                                    <span class="meta-badge">${eleve.matricule || 'Sans matricule'}</span>
+                                                    <span class="meta-classe"><i class="fas fa-graduation-cap"></i> ${eleve.classe}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="search-result-right">
+                                            <a href="${profileUrl}"><i class="fas fa-user"></i> Voir Profil</a>
+                                        </div>
+                                    `;
+                                    suggestionsContainer.appendChild(item);
+                                });
+                            })
+                            .catch(function (error) {
+                                console.error('Erreur lors de la recherche:', error);
+                                suggestionsContainer.innerHTML = '<div class="search-status-message" style="color: var(--danger);"><i class="fas fa-exclamation-triangle"></i> Erreur lors du chargement des données</div>';
+                            });
+                    }, 300);
+                });
+
+                // Fermer les suggestions au clic à l'extérieur
+                document.addEventListener('click', function (e) {
+                    if (!searchInput.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+                        suggestionsContainer.style.display = 'none';
+                    }
+                });
+
+                // Réouvrir au focus si non vide
+                searchInput.addEventListener('focus', function () {
+                    if (searchInput.value.trim().length >= 2 && suggestionsContainer.children.length > 0) {
+                        suggestionsContainer.style.display = 'block';
+                    }
+                });
+            }
         })();
     </script>
 </body>

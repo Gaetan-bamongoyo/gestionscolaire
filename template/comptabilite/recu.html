@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reçu de Paiement - {{ecole.nom}}</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #2c5282;
+            --light-blue: #ebf4ff;
+            --border-gray: #a0aec0;
+            --text-dark: #2d3748;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #f7fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-dark);
+            margin: 0;
+        }
+
+        .receipt-container {
+            background: white;
+            width: 190mm; /* Largeur A4 (210) - marges (2*10) */
+            min-height: auto; /* Permet au contenu de s'ajuster */
+            max-height: 277mm; /* Hauteur A4 (297) - marges (2*10) */
+            padding: 10mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 150px;
+            color: rgba(0, 0, 0, 0.03);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .outer-border {
+            border: 2px solid var(--primary-blue);
+            padding: 5px;
+            height: auto;
+        }
+
+        .inner-content {
+            border: 1px solid var(--primary-blue);
+            padding: 30px;
+            height: auto;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .logo-area {
+            margin-right: 20px;
+        }
+
+        .logo-circle {
+            width: 80px;
+            height: 80px;
+            border: 2px solid var(--primary-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .logo-circle svg {
+            color: var(--primary-blue);
+        }
+
+        .school-info h1 {
+            font-size: 28px;
+            margin: 0;
+            letter-spacing: 1px;
+            color: #1a202c;
+        }
+
+        .school-info p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        /* Banner */
+        .title-banner {
+            background-color: var(--primary-blue);
+            color: white;
+            text-align: center;
+            padding: 12px;
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 20px 0;
+        }
+
+        /* Reçu n° */
+        .receipt-number {
+            text-align: right;
+            margin-bottom: 20px;
+        }
+
+        .number-box {
+            background-color: var(--light-blue);
+            border: 1px solid var(--border-gray);
+            padding: 5px 15px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        /* Student Info */
+        .student-info {
+            margin-bottom: 25px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        .student-info p {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+
+        /* Table */
+        .payment-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+
+        .payment-table th, .payment-table td {
+            border: 1px solid var(--border-gray);
+            padding: 12px;
+            text-align: left;
+        }
+
+        .payment-table thead th {
+            background-color: #2d3748;
+            color: white;
+            text-transform: capitalize;
+        }
+
+        .payment-table td.amount, .payment-table th.amount {
+            text-align: right;
+            width: 30%;
+        }
+
+        .payment-table tfoot {
+            background-color: var(--light-blue);
+        }
+
+        .payment-table tfoot th {
+            font-size: 18px;
+        }
+
+        /* Confirmation text */
+        .confirmation-text {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 40px;
+        }
+
+        /* Footer Section */
+        .footer-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 50px;
+        }
+
+        .signature-section {
+            text-align: center;
+            width: 250px;
+        }
+
+        .signature-box {
+            margin-top: 10px;
+        }
+
+        .signature-handwritten {
+            font-family: 'Dancing Script', cursive;
+            font-size: 32px;
+            color: var(--primary-blue);
+            display: block;
+            margin-bottom: -10px;
+        }
+
+        .signature-line {
+            border-top: 1px solid #000;
+            margin: 10px 0;
+        }
+
+        .signature-section p {
+            margin: 2px 0;
+        }
+
+        .bottom-note {
+            border-top: 1px dashed var(--border-gray);
+            padding-top: 20px;
+            font-size: 12px;
+            color: #718096;
+        }
+
+        /* Bouton print */
+        .actions {
+            margin-top: 20px;
+        }
+
+        .actions button {
+            padding: 10px 25px;
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        /* Styles pour l'impression */
+        @media print {
+            body { 
+                background: white; 
+                padding: 0; 
+                margin: 0; 
+            }
+            .actions { 
+                display: none; 
+            }
+            .receipt-container { 
+                box-shadow: none; 
+                width: 100%; 
+                max-height: 100%;
+                padding: 0;
+                margin: 0;
+            }
+            .outer-border {
+                border-width: 1px; /* Réduire un peu pour l'impression */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="receipt-container" id="printArea">
+        <div class="watermark">OFFICIEL</div>
+        <!-- Double bordure extérieure -->
+        <div class="outer-border">
+            <div class="inner-content">
+                
+                <!-- En-tête -->
+                <header>
+                    <div class="logo-area">
+                        <div class="logo-circle">
+                            {% if ecole.logo %}
+                            <img src="{{ecole.logo.url}}" alt="Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                            {% else %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                                <path d="M12 6v10" />
+                            </svg>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="school-info">
+                        <h1>{{ecole.nom|upper}}</h1>
+                        <p>{{ecole.adresse}}</p>
+                        <p>Tél: {{ecole.telephone}} | {{ecole.email}}</p>
+                    </div>
+                </header>
+
+                <!-- Bannière Titre -->
+                <div class="title-banner">
+                    REÇU DE PAIEMENT
+                </div>
+
+                <!-- Numéro de reçu -->
+                <div class="receipt-number-row" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                    <div class="qr-code">
+                        <img src="https://chart.googleapis.com/chart?chs=100x100&cht=qr&chl={{verif_url|urlencode}}&choe=UTF-8" alt="QR Code de Vérification" style="border: 1px solid #eee; padding: 5px;">
+                        <p style="font-size: 8px; margin: 0; color: #718096; text-align: center;">Scannez pour vérifier</p>
+                    </div>
+                    <div class="receipt-number">
+                        <span>Reçu n°: <span class="number-box">{{ref}}</span></span>
+                    </div>
+                </div>
+
+                <!-- Infos Élève -->
+                <div class="student-info">
+                    <p><strong>Nom de l'élève :</strong> {{eleve.nom}} {{eleve.prenom}} {{eleve.postnom}}</p>
+                    <p><strong>Classe :</strong> {{classe.classe}} {% if classe.option %} {{classe.option.option}} {% endif %}</p>
+                </div>
+
+                <!-- Tableau des montants -->
+                <table class="payment-table">
+                    <thead>
+                        <tr>
+                            <th>Désignation</th>
+                            <th class="amount">Montant (CDF)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in paiements %}
+                        <tr>
+                            <td>{{ p.frais.motif }}</td>
+                            <td class="amount">{{ p.montant }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th>TOTAL PAYÉ :</th>
+                            <th class="amount">{{total}}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <!-- Texte de confirmation -->
+                <div class="confirmation-text">
+                    <p>Ce reçu atteste que l'élève <strong>{{eleve.nom}} {{eleve.prenom}} {{eleve.postnom}}</strong> a effectué un paiement de frais de scolarité dont le détail est indiqué ci-dessus.</p>
+                    <p>Merci de conserver ce reçu pour vos dossiers.</p>
+                    <p>Fait à Kinshasa, RDC</p>
+                </div>
+
+                <!-- Signature et Date -->
+                <div class="footer-row">
+                    <div class="date-section">
+                        <p>Date: Le {{ date|date:"d-m-Y" }}</p>
+                    </div>
+                    <div class="signature-section">
+                        <p>Signature:</p>
+                        <div class="signature-box">
+                            <span class="signature-handwritten">{{user.first_name}} {{user.last_name}}</span>
+                            <div class="signature-line"></div>
+                            <p>{{user.role}}</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Bouton d'action (hors impression) -->
+    <div class="actions">
+        <button onclick="window.print()">Imprimer le reçu</button>
+    </div>
+
+</body>
+</html>

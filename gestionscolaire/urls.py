@@ -21,8 +21,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls), 
-    path('eleve/', include('scolaireapp.urls')),
-    path('cours/', include('cours.urls')),
+    path('eleve/', include(('scolaireapp.urls', 'scolaire'), namespace='scolaire')),
     path('', include('user.urls')),
-    path('finance/', include('finance.urls')),
+    path('finance/', include(('finance.urls', 'finance'), namespace='finance')),
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

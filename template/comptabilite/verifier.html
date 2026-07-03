@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vérification de Reçu - {{ ecole.nom }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/font-awesome.min.css">
+    <style>
+        :root {
+            --primary-blue: #2c5282;
+            --success-green: #38a169;
+            --error-red: #e53e3e;
+            --bg-gray: #f7fafc;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .verification-card {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .status-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .status-success { color: var(--success-green); }
+        .status-error { color: var(--error-red); }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #1a202c;
+        }
+
+        .details {
+            text-align: left;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .label {
+            font-weight: 700;
+            color: #4a5568;
+        }
+
+        .value {
+            color: #2d3748;
+        }
+
+        .footer-logo {
+            margin-top: 40px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="verification-card">
+        {% if exists %}
+            <div class="status-icon status-success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h1>Reçu Authentique</h1>
+            <p>Ce document est un reçu officiel émis par l'établissement scolaire.</p>
+
+            <div class="details">
+                <div class="detail-item">
+                    <span class="label">Référence :</span>
+                    <span class="value">{{ ref }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="label">Élève :</span>
+                    <span class="value">{{ eleve.nom }} {{ eleve.prenom }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="label">École :</span>
+                    <span class="value">{{ ecole.nom }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="label">Date :</span>
+                    <span class="value">{{ date|date:"d F Y" }}</span>
+                </div>
+                <div class="detail-item" style="border-top: 1px dashed #cbd5e0; pt: 10px; mt: 10px;">
+                    <span class="label">Montant Total :</span>
+                    <span class="value" style="font-weight: 700; color: var(--primary-blue);">{{ total }} CDF</span>
+                </div>
+            </div>
+        {% else %}
+            <div class="status-icon status-error">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <h1>Document Non Trouvé</h1>
+            <p>Nous n'avons trouvé aucun enregistrement correspondant à cette référence. Ce document pourrait être invalide ou falsifié.</p>
+        {% endif %}
+
+        <div class="footer-logo">
+            {{ ecole.nom|default:"Gestion Scolaire" }}
+        </div>
+    </div>
+
+</body>
+</html>

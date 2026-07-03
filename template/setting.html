@@ -495,7 +495,7 @@
         .ecole-logo-container img {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
         }
 
         .ecole-logo-container i {
@@ -1539,12 +1539,12 @@
                 <div class="sidebar-icon"><i class="fas fa-school"></i></div>
                 <span>Classes</span>
             </a>
-            {% if user.role == "super-admin" %}
+            {% comment %} {% if user.role == "super-admin" %}
             <a href="#sections" class="sidebar-item" data-section="sections">
                 <div class="sidebar-icon"><i class="fas fa-shield-alt"></i></div>
                 <span>Sections</span>
             </a>
-            {% endif %}
+            {% endif %} {% endcomment %}
             {% if user.role == "super-admin" or user.role == "admin" %}
             <a href="#frais" class="sidebar-item" data-section="frais">
                 <div class="sidebar-icon"><i class="fas fa-file-invoice-dollar"></i></div>
@@ -1686,6 +1686,23 @@
                                         </select>
                                     </div>
                                     <div class="col-6">
+                                        <label for="frais_classe">Type de frais</label>
+                                        <select id="frais_type" name="frais_type">
+                                            <option value="">Selectionner un type</option>
+                                            <option value="Scolarite">Scolarite</option>
+                                            <option value="Transport">Transport</option>
+                                            <option value="Cantine">Cantine</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="frais_classe">Est obligatoire ?</label>
+                                        <select id="is_obligatoire" name="is_obligatoire">
+                                            <option value="">Selectionner oui ou non</option>
+                                            <option value="1">Oui</option>
+                                            <option value="0">Non</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
                                         <div id="frais-success"></div>
                                     </div>
                                     <div class="col-12 actions">
@@ -1706,6 +1723,7 @@
                                             <th>#</th>
                                             <th>Montant</th>
                                             <th>Classe</th>
+                                            <th>Type frais</th>
                                             <th>Actions</th>
                                         </tr>
                                     </thead>
@@ -1716,6 +1734,7 @@
                                             <td>{{ forloop.counter }}</td>
                                             <td>{{ f.frais }}</td>
                                             <td>{{ f.classe.classe|default:"Toutes" }} {% if f.classe.option %}{{ f.classe.option.option }}{% endif %}</td>
+                                            <td>{{ f.type_frais }}</td>
                                             <td class="table-actions">
                                                 <a href="#" onclick="modifierFrais('{{ f.id }}','{{ f.frais|stringformat:"s" }}','{% if f.classe %}{{ f.classe.id }}{% else %}{% endif %}')" class="btn btn-muted">Modifier</a>
                                                 <a href="" class="btn btn-muted">Supprimer</a>
@@ -1749,10 +1768,10 @@
                                         <label for="repartition_frais">Frais principal (Global)</label>
                                         <select id="repartition_frais" name="repartition_frais">
                                             <option value="">Selectionnez</option>
-                                            {% for item in list_frais %}
+                                            {% for item in frais_obligatoire %}
                                             <option value="{{ item.id }}">{{ item.frais }} $ - {{ item.classe.classe|default:"Toutes les classes" }} / {% if item.classe.option %}{{ item.classe.option.option }}{% endif %}</option>
                                             {% endfor %}
-                                        </select>
+                                        </select> 
                                     </div>
                                     <div class="col-12">
                                         <span id="message"></span>
@@ -1788,7 +1807,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {% regroup repartition_frais by frais.classe.classe as repartition_list %}
+                                        {% regroup repartition_frais by frais.classe.option.option as repartition_list %}
                                         
                                         {% for class_group in repartition_list %}
                                             <tr class="group-header">
@@ -1829,37 +1848,47 @@
                 <section class="section hidden" data-section="ecole">
                     <div class="section-body">
                         <h1 style="color: var(--button-primary); font-size: 28px; margin: 0 0 30px 0;">MODIFIER L'ÉTABLISSEMENT</h1>
-                        <form id="form_ecole" method="post" enctype="multipart/form-data">
-                            {% csrf_token %}
+
                             <div class="ecole-profile">
                                 <!-- Logo de l'école -->
-                                <div class="ecole-profile-picture">
-                                    <div class="ecole-logo-container" id="logo-preview">
+                                <form id="form_logo_ecole" method="post" action="" enctype="multipart/form-data" class="ecole-profile-picture">
+                                     {% csrf_token %}
+                                    <div class="ecole-logo-container" id="logo-preview" onclick="document.getElementById('logo_ecole').click()">
                                         {% if ecole.logo %}
                                             <img src="{{ ecole.logo.url }}" alt="Logo de l'école" id="logo-img">
                                         {% else %}
                                             <i class="fas fa-building"></i>
                                         {% endif %}
                                     </div>
-                                    <div class="ecole-logo-name" id="ecole-name">{{ ecole.nom }}</div>
-                                    <div class="ecole-logo-subtitle">Établissement scolaire</div>
                                     
-                                    <input type="file" name="logo_ecole" id="logo_ecole" accept="image/*" style="display: none;">
-                                    <button type="button" class="ecole-logo-btn" onclick="document.getElementById('logo_ecole').click()">
+                                    <input type="file" name="logo_ecole" id="logo_ecole" style="display: none;">
+                                    <button type="submit" class="ecole-logo-btn">
                                         <i class="fas fa-camera"></i> Changer le logo
                                     </button>
                                     <div class="ecole-logo-format">Format recommandé: 800x800px</div>
-                                </div>
+                                    <div class="alert" id="alert-logo-message" style="display: none; margin-top: 15px; width: 100%;">
+                                        <span id="logo-success"></span>
+                                    </div>
+                                </form>
 
                                 <!-- Formulaire -->
-                                <div class="ecole-profile-form">
+                                <form id="form_ecole_info" method="post" enctype="multipart/form-data" class="ecole-profile-form">
+                                    {% csrf_token %}
                                     <!-- Section Informations Générales -->
                                     <div class="form-section">
                                         <h3 class="form-section-title">Informations Générales</h3>
                                         <div class="ecole-form-grid">
                                             <div class="ecole-form-group">
                                                 <label for="nom_ecole">Nom<span class="required">*</span></label>
-                                                <input type="text" id="nom_ecole" name="nom_ecole" placeholder="Nom de l'établissement" value="{{ ecole.nom }}" required>
+                                                <input type="text" id="nom_ecole" name="nom_ecole" placeholder="Nom de l'établissement" value="{{ ecole.nom }}" required readonly>
+                                            </div>
+                                            <div class="ecole-form-group">
+                                                <label for="adresse_ecole">Province<span class="required">*</span></label>
+                                                <input type="text" id="province_ecole" name="province_ecole" placeholder="Adresse" value="{{ ecole.province }}" required readonly>
+                                            </div>
+                                            <div class="ecole-form-group">
+                                                <label for="adresse_ecole">Ville<span class="required">*</span></label>
+                                                <input type="text" id="ville_ecole" name="ville_ecole" placeholder="Adresse" value="{{ ecole.ville }}" required readonly>
                                             </div>
                                             <div class="ecole-form-group">
                                                 <label for="adresse_ecole">Adresse<span class="required">*</span></label>
@@ -1878,7 +1907,7 @@
                                             </div>
                                             <div class="ecole-form-group full-width">
                                                 <label for="arreteministeriel_ecole">Arrêté Ministériel<span class="required">*</span></label>
-                                                <input type="text" id="arreteministeriel_ecole" name="arreteministeriel_ecole" placeholder="Référence d'arrêté" value="{{ ecole.arreteministeriel }}" required>
+                                                <input type="text" id="arreteministeriel_ecole" name="arreteministeriel_ecole" placeholder="Référence d'arrêté" value="{{ ecole.arreteministeriel }}" required readonly>
                                             </div>
                                         </div>
                                     </div>
@@ -1910,9 +1939,8 @@
                                     <div class="form-submit">
                                         <button type="submit" class="btn-submit">Enregistrer les modifications</button>
                                     </div>
-                                </div>
+                                </form>
                             </div>
-                        </form>
                     </div>
                 </section>
 
@@ -2400,6 +2428,8 @@
             document.getElementById("id_frais").value = id;
             document.getElementById("frais_montant").value = frais;
             document.getElementById("frais_classe").value = classe;
+            document.getElementById("frais_type").value = type_frais;
+            document.getElementById("is_obligatoire").value = is_obligatoire;
         }
 
         function modifierFraisRepartition(id, motif, frais, montant){
@@ -2423,7 +2453,7 @@
             if (!fraisId) {
                 msgElement.innerHTML = "";
                 return;
-            }
+            } 
 
             fetch(`/finance/recherche_frais_repartition/?frais=${fraisId}`)
                 .then(response => response.json())
@@ -2592,7 +2622,7 @@
             let form = this;
             let formData = new FormData(form);
 
-            fetch("{% url 'nouvelle_classe' %}", {
+            fetch("{% url 'scolaire:nouvelle_classe' %}", {
                 method: "POST",
                 body: formData,
                 headers: {
@@ -2629,7 +2659,7 @@
             let form = this;
             let formData = new FormData(form);
 
-            fetch("{% url 'nouvelle_annee' %}", {
+            fetch("{% url 'scolaire:nouvelle_annee' %}", {
                 method: "POST",
                 body: formData,
                 headers: {
@@ -2643,7 +2673,7 @@
                     message.style.color = "#10b981";
                     message.innerHTML = data.message;
                     setTimeout(() => {
-                        window.location.hash = "annees";
+                        window.location.hash = "annee";
                         window.location.reload();
                     }, 1000);
                 } else {
@@ -2661,7 +2691,47 @@
             });
         })
 
-        document.getElementById("form_ecole").addEventListener("submit", function(e){
+        document.getElementById("form_logo_ecole").addEventListener("submit", function(e){
+            e.preventDefault();
+            let form = this;
+            let formData = new FormData(form);
+
+            fetch("{% url 'upload_logo' %}", {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                let message = document.getElementById("logo-success");
+                let alertDiv = document.getElementById("alert-logo-message");
+                if(data.success){
+                    alertDiv.style.display = "block";
+                    message.style.color = "#10b981";
+                    message.innerHTML = data.message;
+                    setTimeout(() => {
+                        window.location.hash = "ecole";
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    alertDiv.style.display = "block";
+                    message.style.color = "#ef4444";
+                    message.innerHTML = data.message;
+                    setTimeout(() => {
+                        window.location.hash = "ecole";
+                        window.location.reload();
+                    }, 1500);  
+                }
+            })
+            .catch(error => {
+                console.error("Erreur:", error);
+                document.getElementById("logo-success").innerHTML = "Une erreur est survenue.";
+            });
+        });
+
+        document.getElementById("form_ecole_info").addEventListener("submit", function(e){
             e.preventDefault();
             let form = this;
             let formData = new FormData(form);
@@ -2706,7 +2776,7 @@
             let form = this;
             let formData = new FormData(form);
 
-            fetch("{% url 'nouvelle_option' %}", {
+            fetch("{% url 'scolaire:nouvelle_option' %}", {
                 method: "POST",
                 body: formData,
                 headers: {
@@ -2815,5 +2885,4 @@
                 
     </script>
 </body>
-
 </html>

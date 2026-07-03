@@ -16,7 +16,7 @@ class Parents(models.Model):
 class Eleves(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     matricule = models.CharField(max_length=50, null=True)
-    nom = models.CharField(max_length=50)
+    nom = models.CharField(max_length=50) 
     postnom = models.CharField(max_length=50, null=True)
     prenom = models.CharField(max_length=50)
     sexe = models.CharField(max_length=50)
@@ -24,16 +24,17 @@ class Eleves(models.Model):
     datenaissance = models.DateField(auto_now_add=False)
     telephone = models.IntegerField()
     adresse = models.TextField()
-    photo = models.ImageField(upload_to='eleves')
+    photo = models.ImageField(upload_to='eleves', null=True, blank=True)
     parent = models.ForeignKey(Parents, on_delete=models.CASCADE)
+    ecole = models.ForeignKey(Ecole, on_delete=models.CASCADE, null=True, blank=True)
 
 class Options(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     option = models.CharField(max_length=50)
     ecole = models.ForeignKey(Ecole, on_delete=models.CASCADE, null=True, blank=True)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True) 
 
-class Classes(models.Model): 
+class Classes(models.Model):  
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     classe = models.CharField(max_length=50)
     section = models.ForeignKey(Section, on_delete=models.CASCADE, null=True, blank=True)
@@ -55,6 +56,11 @@ class Inscriptions(models.Model):
     is_active = models.BooleanField(default=True)
     dateinscription = models.DateField(auto_now=True)
 
-
-
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['eleve', 'annee'],
+                name='unique_inscription_eleve_annee',
+            ),
+        ]
 
