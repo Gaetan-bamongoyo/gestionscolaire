@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilan financier — {{ ecole.nom }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c5282;
+            --light: #ebf4ff;
+            --text: #2d3748;
+            --muted: #64748b;
+            --border: #cbd5e0;
+        }
+
+        * { box-sizing: border-box; }
+
+        @page {
+            size: A4 landscape;
+            margin: 12mm;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Montserrat', sans-serif;
+            background: #f1f5f9;
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .actions {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .actions button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .report-sheet {
+            background: #fff;
+            max-width: 277mm;
+            margin: 0 auto;
+            padding: 14mm;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        .report-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: var(--light);
+            flex-shrink: 0;
+        }
+
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .school h1 {
+            margin: 0;
+            font-size: 16px;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .school p {
+            margin: 4px 0 0;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .report-meta {
+            text-align: right;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .report-meta strong {
+            display: block;
+            color: var(--text);
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .title-banner {
+            background: var(--primary);
+            color: #fff;
+            text-align: center;
+            padding: 10px;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.04em;
+            margin-bottom: 14px;
+        }
+
+        .filters-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 24px;
+            margin-bottom: 16px;
+            font-size: 12px;
+        }
+
+        .filters-bar span {
+            background: var(--light);
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+
+        .filters-bar strong {
+            color: var(--primary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        th {
+            background: var(--primary);
+            color: #fff;
+            padding: 8px 10px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        th.amount,
+        td.amount {
+            text-align: right;
+        }
+
+        td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+
+        tfoot td {
+            font-weight: 700;
+            background: var(--light);
+            border-top: 2px solid var(--primary);
+        }
+
+        .badge-solde {
+            color: #166534;
+            font-weight: 600;
+        }
+
+        .badge-dette {
+            color: #b91c1c;
+            font-weight: 600;
+        }
+
+        .empty-msg {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .footer-note {
+            margin-top: 16px;
+            font-size: 10px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+
+            .actions {
+                display: none;
+            }
+
+            .report-sheet {
+                box-shadow: none;
+                border: none;
+                max-width: 100%;
+                padding: 0;
+            }
+
+            th, .title-banner, tfoot td {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="actions">
+        <button type="button" onclick="window.print()">Imprimer le bilan</button>
+    </div>
+
+    <div class="report-sheet" id="printArea">
+        <div class="report-header">
+            <div class="brand">
+                <div class="logo">
+                    {% if ecole.logo %}
+                    <img src="{{ ecole.logo.url }}" alt="Logo">
+                    {% endif %}
+                </div>
+                <div class="school">
+                    <h1>{{ ecole.nom }}</h1>
+                    <p>{{ ecole.adresse }}{% if ecole.ville %}, {{ ecole.ville }}{% endif %}</p>
+                    {% if section %}<p>Section : {{ section.section }}</p>{% endif %}
+                </div>
+            </div>
+            <div class="report-meta">
+                <strong>BILAN FINANCIER</strong>
+                Imprimé le {{ date_impression|date:"d/m/Y" }}
+                {% if annee %}<br>Année scolaire : {{ annee.annee }}{% endif %}
+            </div>
+        </div>
+
+        <div class="title-banner">RAPPORT DES PAIEMENTS</div>
+
+        <div class="filters-bar">
+            <span><strong>Classe :</strong> {{ classe_label }}</span>
+            <span><strong>Période :</strong> {{ periode_label }}</span>
+            <span><strong>Élèves :</strong> {{ rows|length }}</span>
+        </div>
+
+        {% if rows %}
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 5%;">#</th>
+                    <th style="width: 30%;">Élève</th>
+                    <th style="width: 15%;">Classe</th>
+                    <th class="amount" style="width: 17%;">Montant total (année)</th>
+                    <th class="amount" style="width: 17%;">
+                        {% if filtre_calendaire %}Payé sur la période{% else %}Payé (année){% endif %}
+                    </th>
+                    <th class="amount" style="width: 16%;">Reste à payer</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ row.eleve }}</strong></td>
+                    <td>{{ row.classe }}</td>
+                    <td class="amount">{{ row.total_frais }} {{ devise }}</td>
+                    <td class="amount">{{ row.total_paye }} {{ devise }}</td>
+                    <td class="amount">
+                        {% if row.reste == 0 %}
+                        <span class="badge-solde">{{ row.reste }} {{ devise }}</span>
+                        {% else %}
+                        <span class="badge-dette">{{ row.reste }} {{ devise }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3"><strong>TOTAUX</strong></td>
+                    <td class="amount">{{ totaux.total_frais }} {{ devise }}</td>
+                    <td class="amount">{{ totaux.total_paye }} {{ devise }}</td>
+                    <td class="amount">{{ totaux.reste }} {{ devise }}</td>
+                </tr>
+            </tfoot>
+        </table>
+        {% else %}
+        <div class="empty-msg">
+            {% if filtre_calendaire %}
+            Aucun paiement enregistré pour cette période et ce filtre.
+            {% else %}
+            Aucun élève trouvé pour ce filtre.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <p class="footer-note">
+            Document généré par le module comptabilité — {{ ecole.nom }}
+        </p>
+    </div>
+</body>
+</html>

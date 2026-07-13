@@ -75,11 +75,24 @@
         header {
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            gap: 16px;
             margin-bottom: 20px;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
         }
 
         .logo-area {
             margin-right: 20px;
+        }
+
+        .school-info {
+            flex: 1;
+            min-width: 0;
         }
 
         .logo-circle {
@@ -226,6 +239,39 @@
             color: #718096;
         }
 
+        .qr-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+            margin-left: auto;
+        }
+
+        .qr-code {
+            display: block;
+            padding: 2px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            line-height: 0;
+        }
+
+        .qr-code img,
+        .qr-code canvas {
+            display: block;
+            width: 56px !important;
+            height: 56px !important;
+        }
+
+        .qr-hint {
+            font-size: 6px;
+            margin: 2px 0 0;
+            color: #a0aec0;
+            text-align: center;
+            line-height: 1.1;
+            letter-spacing: 0.2px;
+        }
+
         /* Bouton print */
         .actions {
             margin-top: 20px;
@@ -274,23 +320,29 @@
                 
                 <!-- En-tête -->
                 <header>
-                    <div class="logo-area">
-                        <div class="logo-circle">
-                            {% if ecole.logo %}
-                            <img src="{{ecole.logo.url}}" alt="Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
-                            {% else %}
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                                <path d="M12 6v10" />
-                            </svg>
-                            {% endif %}
+                    <div class="header-brand">
+                        <div class="logo-area">
+                            <div class="logo-circle">
+                                {% if ecole.logo %}
+                                <img src="{{ecole.logo.url}}" alt="Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                                {% else %}
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                                    <path d="M12 6v10" />
+                                </svg>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                     <div class="school-info">
                         <h1>{{ecole.nom|upper}}</h1>
                         <p>{{ecole.adresse}}</p>
                         <p>Tél: {{ecole.telephone}} | {{ecole.email}}</p>
+                    </div>
+                    <div class="qr-block">
+                        <div class="qr-code" id="qrcode-container"></div>
+                        <p class="qr-hint">Vérifier</p>
                     </div>
                 </header>
 
@@ -300,14 +352,8 @@
                 </div>
 
                 <!-- Numéro de reçu -->
-                <div class="receipt-number-row" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
-                    <div class="qr-code">
-                        <img src="https://chart.googleapis.com/chart?chs=100x100&cht=qr&chl={{verif_url|urlencode}}&choe=UTF-8" alt="QR Code de Vérification" style="border: 1px solid #eee; padding: 5px;">
-                        <p style="font-size: 8px; margin: 0; color: #718096; text-align: center;">Scannez pour vérifier</p>
-                    </div>
-                    <div class="receipt-number">
-                        <span>Reçu n°: <span class="number-box">{{ref}}</span></span>
-                    </div>
+                <div class="receipt-number">
+                    <span>Reçu n°: <span class="number-box">{{ref}}</span></span>
                 </div>
 
                 <!-- Infos Élève -->
@@ -321,21 +367,21 @@
                     <thead>
                         <tr>
                             <th>Désignation</th>
-                            <th class="amount">Montant (CDF)</th>
+                            <th class="amount">Montant ({{ devise }})</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for p in paiements %}
                         <tr>
                             <td>{{ p.frais.motif }}</td>
-                            <td class="amount">{{ p.montant }}</td>
+                            <td class="amount">{{ p.montant }} {{ devise }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                     <tfoot>
                         <tr>
                             <th>TOTAL PAYÉ :</th>
-                            <th class="amount">{{total}}</th>
+                            <th class="amount">{{ total }} {{ devise }}</th>
                         </tr>
                     </tfoot>
                 </table>
@@ -344,7 +390,7 @@
                 <div class="confirmation-text">
                     <p>Ce reçu atteste que l'élève <strong>{{eleve.nom}} {{eleve.prenom}} {{eleve.postnom}}</strong> a effectué un paiement de frais de scolarité dont le détail est indiqué ci-dessus.</p>
                     <p>Merci de conserver ce reçu pour vos dossiers.</p>
-                    <p>Fait à Kinshasa, RDC</p>
+                    <p>Fait à {{ecole.ville}}, RDC</p>
                 </div>
 
                 <!-- Signature et Date -->
@@ -370,6 +416,25 @@
     <div class="actions">
         <button onclick="window.print()">Imprimer le reçu</button>
     </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        (function () {
+            var verifUrl = "{{ verif_url|escapejs }}";
+            var container = document.getElementById("qrcode-container");
+            if (!verifUrl || !container || typeof QRCode === "undefined") {
+                return;
+            }
+            new QRCode(container, {
+                text: verifUrl,
+                width: 56,
+                height: 56,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        })();
+    </script>
 
 </body>
 </html>

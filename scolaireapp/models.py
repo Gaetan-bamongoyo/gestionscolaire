@@ -64,3 +64,17 @@ class Inscriptions(models.Model):
             ),
         ]
 
+class Devise(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    devise = models.CharField(max_length=50)
+    ecole = models.ForeignKey(Ecole, on_delete=models.CASCADE, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['devise', 'ecole'],
+                name='unique_devise_ecole',
+            ),
+        ]
+

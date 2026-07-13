@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte élève — {{ eleve.matricule }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c5282;
+            --primary-light: #ebf4ff;
+            --text: #1a202c;
+            --muted: #4a5568;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Montserrat', sans-serif;
+            background: #edf2f7;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .actions {
+            margin-bottom: 20px;
+        }
+
+        .actions button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .actions button:hover {
+            background: #1a365d;
+        }
+
+        /* Format carte bancaire ISO 7810 */
+        .card-wrap {
+            width: 85.6mm;
+            height: 53.98mm;
+        }
+
+        .student-card {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            border-radius: 4mm;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            border: 1px solid #cbd5e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, #1a365d 100%);
+            color: #fff;
+            padding: 2.5mm 3mm;
+            display: flex;
+            align-items: center;
+            gap: 2.5mm;
+            min-height: 12mm;
+        }
+
+        .card-logo {
+            width: 9mm;
+            height: 9mm;
+            border-radius: 50%;
+            background: #fff;
+            flex-shrink: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-logo svg {
+            width: 5mm;
+            height: 5mm;
+            stroke: var(--primary);
+        }
+
+        .card-school {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-school h1 {
+            margin: 0;
+            font-size: 7pt;
+            font-weight: 700;
+            line-height: 1.2;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .card-school p {
+            margin: 0.5mm 0 0;
+            font-size: 5.5pt;
+            opacity: 0.9;
+        }
+
+        .card-body {
+            flex: 1;
+            display: flex;
+            padding: 2.2mm 3mm;
+            gap: 2.5mm;
+            align-items: center;
+        }
+
+        .card-photo {
+            width: 16mm;
+            height: 20mm;
+            border-radius: 1.5mm;
+            border: 1px solid #cbd5e0;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: var(--primary-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-photo svg {
+            width: 8mm;
+            height: 8mm;
+            stroke: var(--primary);
+            opacity: 0.5;
+        }
+
+        .card-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-badge {
+            display: inline-block;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 5pt;
+            font-weight: 700;
+            padding: 0.6mm 1.5mm;
+            border-radius: 1mm;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1mm;
+        }
+
+        .card-name {
+            margin: 0;
+            font-size: 7.5pt;
+            font-weight: 700;
+            line-height: 1.15;
+            text-transform: uppercase;
+        }
+
+        .card-details {
+            margin-top: 1.2mm;
+            font-size: 5.5pt;
+            line-height: 1.45;
+            color: var(--muted);
+        }
+
+        .card-details strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .card-matricule {
+            margin-top: 1.2mm;
+            font-size: 6.5pt;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.04em;
+        }
+
+        /* QR plus grand pour un scan fiable */
+        .card-qr {
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .card-qr-box {
+            background: #fff;
+            padding: 1.2mm;
+            border-radius: 1.2mm;
+            border: 1px solid #e2e8f0;
+            display: inline-block;
+            line-height: 0;
+        }
+
+        .card-qr-box img,
+        .card-qr-box canvas {
+            display: block !important;
+            width: 20mm !important;
+            height: 20mm !important;
+        }
+
+        .card-qr-hint {
+            margin: 0.8mm 0 0;
+            font-size: 4.5pt;
+            color: var(--muted);
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+
+            .actions {
+                display: none;
+            }
+
+            .card-wrap {
+                box-shadow: none;
+                margin: 10mm auto;
+            }
+
+            .student-card {
+                box-shadow: none;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="actions">
+        <button type="button" onclick="window.print()">Imprimer la carte</button>
+    </div>
+
+    <div class="card-wrap" id="printArea">
+        <div class="student-card">
+            <div class="card-header">
+                <div class="card-logo">
+                    {% if ecole.logo %}
+                    <img src="{{ ecole.logo.url }}" alt="Logo">
+                    {% else %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                    {% endif %}
+                </div>
+                <div class="card-school">
+                    <h1>{{ ecole.nom }}</h1>
+                    {% if annee %}
+                    <p>Année scolaire {{ annee.annee }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="card-photo">
+                    {% if eleve.photo %}
+                    <img src="{{ eleve.photo.url }}" alt="Photo élève">
+                    {% else %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+                    </svg>
+                    {% endif %}
+                </div>
+                <div class="card-info">
+                    <span class="card-badge">Carte d'élève</span>
+                    <p class="card-name">{{ eleve.nom }} {{ eleve.postnom }} {{ eleve.prenom }}</p>
+                    <div class="card-details">
+                        {% if inscription %}
+                        <div><strong>Classe :</strong> {{ inscription.classe.classe }}{% if inscription.classe.option %} — {{ inscription.classe.option.option }}{% endif %}</div>
+                        {% endif %}
+                        {% if section %}
+                        <div><strong>Section :</strong> {{ section.section }}</div>
+                        {% endif %}
+                        <div><strong>Sexe :</strong> {{ eleve.sexe }}</div>
+                    </div>
+                    <div class="card-matricule">N° {{ matricule_qr }}</div>
+                </div>
+                <div class="card-qr">
+                    <div class="card-qr-box">
+                        <div id="qrcode-container"></div>
+                    </div>
+                    <p class="card-qr-hint">Scanner</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        (function () {
+            var matricule = "{{ matricule_qr|escapejs }}";
+            var container = document.getElementById("qrcode-container");
+            if (!matricule || !container || typeof QRCode === "undefined") {
+                return;
+            }
+            new QRCode(container, {
+                text: matricule,
+                width: 128,
+                height: 128,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        })();
+    </script>
+</body>
+</html>

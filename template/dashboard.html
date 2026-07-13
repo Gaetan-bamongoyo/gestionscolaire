@@ -963,6 +963,13 @@
                         </a>
                     </li>
                     <li class="menu-item">
+                        <a href="{% url 'finance:recouvrement' %}">
+                            <span class="icon"><i class="fas fa-file-invoice"></i></span>
+                            <span class="label">Recouvrement</span>
+                            <span class="chevron"><i class="fas fa-chevron-right"></i></span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
                         <a href="{% url 'scolaire:setting' %}">
                             <span class="icon"><i class="fas fa-gear"></i></span>
                             <span class="label">Parametre</span>
@@ -1041,7 +1048,7 @@
                             <input type="text" id="dashboardSearchEleve"
                                 placeholder="Rechercher rapidement un élève inscrit (nom, matricule)..."
                                 autocomplete="off">
-                            <span class="search-badge">Année en cours</span>
+                            <span class="search-badge">Tous les inscrits</span>
                         </div>
                         <div id="searchSuggestions" class="search-suggestions-container" style="display: none;"></div>
                     </div>
@@ -1176,7 +1183,7 @@
                     suggestionsContainer.style.display = 'block';
 
                     debounceTimer = setTimeout(function () { 
-                        fetch('/finance/recherche_eleve/?q=' + encodeURIComponent(query))
+                        fetch('/finance/recherche_eleve/?q=' + encodeURIComponent(query) + '&scope=inscrits')
                             .then(function (response) {
                                 return response.json();
                             })
@@ -1205,6 +1212,11 @@
                                     // Bouton vers le profil
                                     var profileUrl = profileUrlTemplate.replace('00000000-0000-0000-0000-000000000000', eleve.id);
 
+                                    var classeLabel = eleve.classe;
+                                    if (eleve.annee) {
+                                        classeLabel += ' <span class="meta-annee">(' + eleve.annee + ')</span>';
+                                    }
+
                                     item.innerHTML = `
                                         <div class="search-result-left">
                                             ${avatarHtml}
@@ -1212,7 +1224,6 @@
                                                 <div class="student-name">${eleve.nom} ${eleve.postnom} ${eleve.prenom}</div>
                                                 <div class="student-meta">
                                                     <span class="meta-badge">${eleve.matricule || 'Sans matricule'}</span>
-                                                    <span class="meta-classe"><i class="fas fa-graduation-cap"></i> ${eleve.classe}</span>
                                                 </div>
                                             </div>
                                         </div>

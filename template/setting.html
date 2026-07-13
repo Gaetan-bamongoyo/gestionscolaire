@@ -450,6 +450,24 @@
         /* Override for ecole section to keep its specific layout */
         .section[data-section="ecole"] .section-body {
             display: block;
+            max-width: 1140px;
+        }
+
+        .ecole-page-header {
+            margin-bottom: 24px;
+        }
+
+        .ecole-page-header h2 {
+            margin: 0 0 8px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .ecole-page-header p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
         }
 
         /* Responsive behavior for the side-by-side layout */
@@ -462,9 +480,21 @@
         /* Ecole Profile Form - Enhanced */
         .ecole-profile {
             display: flex;
-            gap: 40px;
+            gap: 32px;
             align-items: flex-start;
             background: white;
+            padding: 28px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+        }
+
+        .ecole-profile-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
         }
 
         .ecole-profile-picture {
@@ -546,12 +576,69 @@
             margin-top: 12px;
         }
 
+        .ecole-devise-badge {
+            margin-top: 16px;
+            padding: 10px 14px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #1e40af;
+            text-align: center;
+            width: 100%;
+        }
+
+        .ecole-devise-badge strong {
+            display: block;
+            font-size: 16px;
+            margin-top: 4px;
+            letter-spacing: 0.04em;
+        }
+
         .ecole-profile-form {
             flex: 1;
         }
 
         .form-section {
-            margin-bottom: 32px;
+            margin-bottom: 20px;
+            padding: 20px 22px;
+            background: #fafbfc;
+            border: 1px solid #eef1f5;
+            border-radius: 12px;
+        }
+
+        .form-section:last-of-type {
+            margin-bottom: 0;
+        }
+
+        .form-section-desc {
+            margin: -4px 0 16px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .ecole-devise-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 16px;
+            align-items: end;
+        }
+
+        .btn-submit-outline {
+            width: auto;
+            min-width: 180px;
+            padding: 12px 22px;
+            background: #fff;
+            color: var(--button-primary);
+            border: 2px solid var(--button-primary);
+            box-shadow: none;
+        }
+
+        .btn-submit-outline:hover {
+            background: #eff6ff;
+            transform: none;
+            box-shadow: none;
         }
 
         .form-section-title {
@@ -658,6 +745,7 @@
             .ecole-profile {
                 flex-direction: column;
                 gap: 20px;
+                padding: 20px;
             }
 
             .ecole-profile-picture {
@@ -668,6 +756,14 @@
             .ecole-form-grid {
                 grid-template-columns: 1fr;
                 gap: 16px;
+            }
+
+            .ecole-devise-row {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-submit-outline {
+                width: 100%;
             }
 
             .ecole-profile-form {
@@ -1542,7 +1638,7 @@
             {% comment %} {% if user.role == "super-admin" %}
             <a href="#sections" class="sidebar-item" data-section="sections">
                 <div class="sidebar-icon"><i class="fas fa-shield-alt"></i></div>
-                <span>Sections</span>
+                <span>Sections</span> 
             </a>
             {% endif %} {% endcomment %}
             {% if user.role == "super-admin" or user.role == "admin" %}
@@ -1554,12 +1650,18 @@
                 <div class="sidebar-icon"><i class="fas fa-chart-pie"></i></div>
                 <span>Répartition Frais</span>
             </a>
+            <a href="#recouvrement" class="sidebar-item" data-section="recouvrement">
+                <div class="sidebar-icon"><i class="fas fa-file-invoice"></i></div>
+                <span>Recouvrement</span>
+            </a>
             {% endif %}
             {% if user.role == "super-admin" %}
             <a href="#users" class="sidebar-item" data-section="users">
                 <div class="sidebar-icon"><i class="fas fa-users"></i></div>
                 <span>Utilisateurs</span>
             </a>
+            {% endif %}
+            {% if user.role == "super-admin" or user.role == "admin" %}
             <a href="#ecole" class="sidebar-item" data-section="ecole">
                 <div class="sidebar-icon"><i class="fas fa-building"></i></div>
                 <span>Profil école</span>
@@ -1672,7 +1774,7 @@
                                 {% csrf_token %}
                                 <div class="grid">
                                     <div class="col-6">
-                                        <input type="hidden" id="id_frais" name="id_frais" placeholder="0.00" required>
+                                        <input type="hidden" id="id_frais" name="id_frais" value="">
                                         <label for="frais_montant">Montant</label>
                                         <input type="number" step="0.01" id="frais_montant" name="frais_montant" placeholder="0.00" required>
                                     </div>
@@ -1681,7 +1783,7 @@
                                         <select id="frais_classe" name="frais_classe">
                                             <option value="">Toutes les classes</option>
                                             {% for item in classes %}
-                                            <option {% if item.id %} selected {% endif %} value="{{ item.id }}">{{ item.classe }} / {{ item.option.option }}</option>
+                                            <option value="{{ item.id }}">{{ item.classe }} / {{ item.option.option }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
@@ -1736,7 +1838,7 @@
                                             <td>{{ f.classe.classe|default:"Toutes" }} {% if f.classe.option %}{{ f.classe.option.option }}{% endif %}</td>
                                             <td>{{ f.type_frais }}</td>
                                             <td class="table-actions">
-                                                <a href="#" onclick="modifierFrais('{{ f.id }}','{{ f.frais|stringformat:"s" }}','{% if f.classe %}{{ f.classe.id }}{% else %}{% endif %}')" class="btn btn-muted">Modifier</a>
+                                                <a href="#" onclick="modifierFrais('{{ f.id }}', '{{ f.frais|stringformat:"s" }}', '{% if f.classe %}{{ f.classe.id }}{% endif %}', '{{ f.type_frais|escapejs }}', '{% if f.is_obligatoire %}1{% else %}0{% endif %}'); return false;" class="btn btn-muted">Modifier</a>
                                                 <a href="" class="btn btn-muted">Supprimer</a>
                                             </td>
                                         </tr>
@@ -1844,51 +1946,103 @@
                     </div>
                 </section>
 
+                <!-- Recouvrement -->
+                <section class="section hidden" data-section="recouvrement">
+                    <div class="section-body">
+                        <div class="ecole-page-header">
+                            <h2>Paramètres de recouvrement</h2>
+                            <p>Définissez le seuil de dette et le délai de regroupement pour la section <strong>{{ request.user.section.section }}</strong>.</p>
+                        </div>
+
+                        <div class="form-container">
+                            <form id="recouvrementForm" method="post">
+                                {% csrf_token %}
+                                <div class="grid">
+                                    <div class="col-6">
+                                        <label for="montant_recouvre">Montant à recouvrer (seuil) <span style="color:#ef4444">*</span></label>
+                                        <input type="number" min="0" step="1" id="montant_recouvre" name="montant_recouvre"
+                                            value="{{ recouvrement_montant }}" placeholder="Ex : 50000" required>
+                                        <span class="hint">Reste minimum à payer pour qu'un élève soit inclus dans le recouvrement (0 = tous).</span>
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="delai_regroupement">Délai de regroupement (jours) <span style="color:#ef4444">*</span></label>
+                                        <input type="number" min="1" step="1" id="delai_regroupement" name="delai_regroupement"
+                                            value="{{ recouvrement_delai }}" placeholder="Ex : 30" required>
+                                        <span class="hint">Intervalle en jours entre deux campagnes de relance groupées.</span>
+                                    </div>
+                                    <div class="col-12">
+                                        <span id="recouvrement-success"></span>
+                                    </div>
+                                    <div class="col-12 actions">
+                                        <button type="submit" class="btn-form">Enregistrer</button>
+                                        <span class="hint">Ces paramètres s'appliquent à toute la section pour l'année en cours.</span>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        
+                    </div>
+                </section>
+
                 <!-- Informations Ecole -->
                 <section class="section hidden" data-section="ecole">
                     <div class="section-body">
-                        <h1 style="color: var(--button-primary); font-size: 28px; margin: 0 0 30px 0;">MODIFIER L'ÉTABLISSEMENT</h1>
+                        <div class="ecole-page-header">
+                            <h2>Profil de l'établissement</h2>
+                            <p>Gérez le logo, les coordonnées et la devise affichée dans toute l'application.</p>
+                        </div>
 
-                            <div class="ecole-profile">
-                                <!-- Logo de l'école -->
-                                <form id="form_logo_ecole" method="post" action="" enctype="multipart/form-data" class="ecole-profile-picture">
-                                     {% csrf_token %}
-                                    <div class="ecole-logo-container" id="logo-preview" onclick="document.getElementById('logo_ecole').click()">
-                                        {% if ecole.logo %}
-                                            <img src="{{ ecole.logo.url }}" alt="Logo de l'école" id="logo-img">
-                                        {% else %}
-                                            <i class="fas fa-building"></i>
-                                        {% endif %}
-                                    </div>
-                                    
-                                    <input type="file" name="logo_ecole" id="logo_ecole" style="display: none;">
-                                    <button type="submit" class="ecole-logo-btn">
-                                        <i class="fas fa-camera"></i> Changer le logo
-                                    </button>
-                                    <div class="ecole-logo-format">Format recommandé: 800x800px</div>
-                                    <div class="alert" id="alert-logo-message" style="display: none; margin-top: 15px; width: 100%;">
-                                        <span id="logo-success"></span>
-                                    </div>
-                                </form>
+                        <div class="ecole-profile">
+                            <!-- Logo de l'école -->
+                            <form id="form_logo_ecole" method="post" action="" enctype="multipart/form-data" class="ecole-profile-picture">
+                                {% csrf_token %}
+                                <div class="ecole-logo-container" id="logo-preview" onclick="document.getElementById('logo_ecole').click()">
+                                    {% if ecole.logo %}
+                                        <img src="{{ ecole.logo.url }}" alt="Logo de l'école" id="logo-img">
+                                    {% else %}
+                                        <i class="fas fa-building"></i>
+                                    {% endif %}
+                                </div>
 
-                                <!-- Formulaire -->
+                                <div class="ecole-logo-name" id="ecole-name">{{ ecole.nom }}</div>
+                                <div class="ecole-logo-subtitle">Logo de l'établissement</div>
+
+                                <input type="file" name="logo_ecole" id="logo_ecole" style="display: none;" accept="image/*">
+                                <button type="submit" class="ecole-logo-btn">
+                                    <i class="fas fa-camera"></i> Changer le logo
+                                </button>
+                                <div class="ecole-logo-format">Format recommandé : 800×800 px</div>
+
+                                <div class="ecole-devise-badge">
+                                    Devise active
+                                    <strong>{{ devise_actuelle }}</strong>
+                                </div>
+
+                                <div class="alert" id="alert-logo-message" style="display: none; margin-top: 15px; width: 100%;">
+                                    <span id="logo-success"></span>
+                                </div>
+                            </form>
+
+                            <div class="ecole-profile-main">
+                                <!-- Informations établissement -->
                                 <form id="form_ecole_info" method="post" enctype="multipart/form-data" class="ecole-profile-form">
                                     {% csrf_token %}
-                                    <!-- Section Informations Générales -->
+
                                     <div class="form-section">
-                                        <h3 class="form-section-title">Informations Générales</h3>
+                                        <h3 class="form-section-title">Informations générales</h3>
                                         <div class="ecole-form-grid">
                                             <div class="ecole-form-group">
                                                 <label for="nom_ecole">Nom<span class="required">*</span></label>
                                                 <input type="text" id="nom_ecole" name="nom_ecole" placeholder="Nom de l'établissement" value="{{ ecole.nom }}" required readonly>
                                             </div>
                                             <div class="ecole-form-group">
-                                                <label for="adresse_ecole">Province<span class="required">*</span></label>
-                                                <input type="text" id="province_ecole" name="province_ecole" placeholder="Adresse" value="{{ ecole.province }}" required readonly>
+                                                <label for="province_ecole">Province<span class="required">*</span></label>
+                                                <input type="text" id="province_ecole" name="province_ecole" placeholder="Province" value="{{ ecole.province }}" required readonly>
                                             </div>
                                             <div class="ecole-form-group">
-                                                <label for="adresse_ecole">Ville<span class="required">*</span></label>
-                                                <input type="text" id="ville_ecole" name="ville_ecole" placeholder="Adresse" value="{{ ecole.ville }}" required readonly>
+                                                <label for="ville_ecole">Ville<span class="required">*</span></label>
+                                                <input type="text" id="ville_ecole" name="ville_ecole" placeholder="Ville" value="{{ ecole.ville }}" required readonly>
                                             </div>
                                             <div class="ecole-form-group">
                                                 <label for="adresse_ecole">Adresse<span class="required">*</span></label>
@@ -1897,50 +2051,66 @@
                                         </div>
                                     </div>
 
-                                    <!-- Section Identifiants -->
                                     <div class="form-section">
                                         <h3 class="form-section-title">Identifiants</h3>
                                         <div class="ecole-form-grid">
                                             <div class="ecole-form-group full-width">
-                                                <label for="email_ecole">Adresse Email<span class="required">*</span></label>
+                                                <label for="email_ecole">Adresse email<span class="required">*</span></label>
                                                 <input type="email" id="email_ecole" name="email_ecole" placeholder="Email principal" value="{{ ecole.email }}" required>
                                             </div>
                                             <div class="ecole-form-group full-width">
-                                                <label for="arreteministeriel_ecole">Arrêté Ministériel<span class="required">*</span></label>
+                                                <label for="arreteministeriel_ecole">Arrêté ministériel<span class="required">*</span></label>
                                                 <input type="text" id="arreteministeriel_ecole" name="arreteministeriel_ecole" placeholder="Référence d'arrêté" value="{{ ecole.arreteministeriel }}" required readonly>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Section Détails -->
                                     <div class="form-section">
                                         <h3 class="form-section-title">Détails</h3>
                                         <div class="ecole-form-grid">
                                             <div class="ecole-form-group">
-                                                <label for="datecreation_ecole">Date de Création<span class="required">*</span></label>
-                                                <input type="date" id="datecreation_ecole" name="datecreation_ecole" value="{{ ecole.datecreation | date:'Y-m-d' }}" required>
+                                                <label for="datecreation_ecole">Date de création<span class="required">*</span></label>
+                                                <input type="date" id="datecreation_ecole" name="datecreation_ecole" value="{{ ecole.datecreation|date:'Y-m-d' }}" required>
                                             </div>
                                             <div class="ecole-form-group">
-                                                <label for="telephone_ecole">Numéro de Téléphone<span class="required">*</span></label>
+                                                <label for="telephone_ecole">Numéro de téléphone<span class="required">*</span></label>
                                                 <input type="tel" id="telephone_ecole" name="telephone_ecole" placeholder="Numéro de téléphone" value="{{ ecole.telephone }}" required>
                                             </div>
                                         </div>
                                     </div>
 
-                                    {% comment %} affichage de message de confirmation {% endcomment %}
                                     <div class="ecole-form-group full-width">
                                         <div class="alert" id="alert-message" style="display: none;">
                                             <span id="ecole-success"></span>
                                         </div>
                                     </div>
 
-
-                                    <!-- Bouton Submit -->
                                     <div class="form-submit">
                                         <button type="submit" class="btn-submit">Enregistrer les modifications</button>
                                     </div>
                                 </form>
+
+                                <!-- Devise : formulaire séparé (évite l'imbrication HTML) -->
+                                <div class="form-section">
+                                    <h3 class="form-section-title">Devise</h3>
+                                    <p class="form-section-desc">
+                                        Code utilisé pour tous les montants : comptabilité, reçus, rapports et profils élèves.
+                                    </p>
+                                    <form id="form_devise" method="post" action="{% url 'scolaire:create_devise' %}">
+                                        {% csrf_token %}
+                                        <div class="ecole-devise-row">
+                                            <div class="ecole-form-group">
+                                                <label for="devise_ecole">Code devise<span class="required">*</span></label>
+                                                <input type="text" id="devise_ecole" name="devise" placeholder="Ex : CDF, USD, FC" value="{{ devise_actuelle }}" maxlength="50" required>
+                                            </div>
+                                            <button type="submit" class="btn-submit btn-submit-outline">
+                                                <i class="fas fa-coins"></i> Enregistrer
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
                             </div>
+                        </div>
                     </div>
                 </section>
 
@@ -2033,8 +2203,7 @@
                                 {% csrf_token %}
                                 <div class="grid">
                                     <div class="col-6">
-                                        <input type="hidden" id="id_classe" name="id_classe" placeholder="1, 2, 3 ..."
-                                            required>
+                                        <input type="hidden" id="id_classe" name="id_classe" value="">
                                         <label for="classe_nom">Classes</label>
                                         <input type="text" id="classe_nom" name="classe_nom" placeholder="1, 2, 3 ..."
                                             required>
@@ -2094,7 +2263,11 @@
                                             <td>{{ forloop.counter }}</td>
                                             <td>{{ item.classe }}</td>
                                             {% if item.section.section == 'Secondaire' %}
+                                            {% if item.option %}
                                             <td>{{ item.option.option }}</td>
+                                            {% else %}
+                                            <td>—</td>
+                                            {% endif %}
                                             {% endif %}
                                             <td>
                                                 {% if item.is_active %}
@@ -2108,7 +2281,7 @@
                                                 {% endif %}
                                             </td>
                                             <td class="table-actions">
-                                                <a href="#" onclick="modifierClasse('{{ item.id }}', '{{ item.classe }}')"
+                                                <a href="#" onclick="modifierClasse('{{ item.id }}', '{{ item.classe|escapejs }}', '{% if item.option %}{{ item.option.id }}{% endif %}', {{ item.is_active|yesno:'true,false' }}); return false;"
                                                     class="btn btn-muted">Modifier</a>
                                                     <a href="" class="btn btn-muted">Supprimer</a>
                                             </td>
@@ -2419,17 +2592,27 @@
             document.getElementById("annee_nom").value = annee;
         }
 
-        function modifierClasse(id, classe){
+        function modifierClasse(id, classe, optionId, isActive) {
             document.getElementById("id_classe").value = id;
             document.getElementById("classe_nom").value = classe;
+
+            const optionSelect = document.getElementById("option_classe");
+            if (optionSelect) {
+                optionSelect.value = optionId || '';
+            }
+
+            const activeCheckbox = document.getElementById("is_active_classe");
+            if (activeCheckbox) {
+                activeCheckbox.checked = isActive === true || isActive === 'true' || isActive === 1 || isActive === '1';
+            }
         }
 
-        function modifierFrais(id, frais, classe){
+        function modifierFrais(id, frais, classe, typeFrais, isObligatoire) {
             document.getElementById("id_frais").value = id;
             document.getElementById("frais_montant").value = frais;
-            document.getElementById("frais_classe").value = classe;
-            document.getElementById("frais_type").value = type_frais;
-            document.getElementById("is_obligatoire").value = is_obligatoire;
+            document.getElementById("frais_classe").value = classe || '';
+            document.getElementById("frais_type").value = typeFrais || '';
+            document.getElementById("is_obligatoire").value = isObligatoire === '1' || isObligatoire === 1 || isObligatoire === true ? '1' : '0';
         }
 
         function modifierFraisRepartition(id, motif, frais, montant){
@@ -2468,7 +2651,7 @@
 
                     const resteTotal = resteBase + initialAmount;
                     msgElement.dataset.reste = resteTotal;
-                    msgElement.innerHTML = "Reste à répartir : " + resteTotal + " FC";
+                    msgElement.innerHTML = "Reste à répartir : " + resteTotal + " {{ devise|escapejs }}";
                     msgElement.style.color = resteTotal <= 0 ? "#ef4444" : "#10b981";
                     msgElement.style.display = "block";
                     msgElement.style.whiteSpace = "nowrap";
@@ -2497,7 +2680,7 @@
                 submitBtn.style.opacity = "0.6";
                 submitBtn.style.cursor = "not-allowed";
                 if (montant > reste) {
-                    msgElement.innerHTML = "Attention : Montant trop élevé ! Reste max : " + reste + " FC";
+                    msgElement.innerHTML = "Attention : Montant trop élevé ! Reste max : " + reste + " {{ devise|escapejs }}";
                     msgElement.style.color = "#ef4444";
                 }
             }
@@ -2542,6 +2725,47 @@
                 document.getElementById("repartition-success").innerHTML = "Une erreur est survenue.";
             });
         })
+
+        const recouvrementForm = document.getElementById("recouvrementForm");
+        if (recouvrementForm) {
+            recouvrementForm.addEventListener("submit", function(e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+                const message = document.getElementById("recouvrement-success");
+
+                fetch("{% url 'finance:save_parametre_recouvrement' %}", {
+                    method: "POST",
+                    body: formData,
+                    headers: {
+                        "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (message) {
+                        message.style.color = data.success ? "#10b981" : "#ef4444";
+                        message.innerHTML = data.message;
+                    }
+                    if (data.success) {
+                        const recapMontant = document.getElementById("recap-montant");
+                        const recapDelai = document.getElementById("recap-delai");
+                        if (recapMontant) {
+                            recapMontant.textContent = data.montant_recouvre + " {{ devise|escapejs }}";
+                        }
+                        if (recapDelai) {
+                            recapDelai.textContent = data.delai_regroupement + " jour(s)";
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error("Erreur:", error);
+                    if (message) {
+                        message.style.color = "#ef4444";
+                        message.innerHTML = "Une erreur est survenue.";
+                    }
+                });
+            });
+        }
 
         document.getElementById("fraisForm").addEventListener("submit", function(e){
             e.preventDefault();

@@ -6,7 +6,7 @@ from user.models import *
 
 # Create your models here. 
  
-class Frais(models.Model):
+class Frais(models.Model): 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     classe = models.ForeignKey(Classes, on_delete=models.CASCADE, blank=True, null=True)
     frais = models.IntegerField()
@@ -51,8 +51,30 @@ class Paiement(models.Model):
     class Meta:
         verbose_name = 'Paiement'
         verbose_name_plural = 'Paiements'
-        
 
 
+class ParametreRecouvrement(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    ecole = models.ForeignKey(Ecole, on_delete=models.CASCADE)
+    section = models.ForeignKey(Section, on_delete=models.CASCADE)
+    montant_recouvre = models.IntegerField(
+        default=0,
+        help_text='Seuil minimum de reste à payer pour inclure un élève au recouvrement.',
+    )
+    delai_regroupement = models.IntegerField(
+        default=30,
+        help_text='Délai en jours entre deux regroupements de relance.',
+    )
+    is_active = models.BooleanField(default=True)
+    date_modification = models.DateTimeField(auto_now=True)
 
-    
+    class Meta:
+        verbose_name = 'Paramètre recouvrement'
+        verbose_name_plural = 'Paramètres recouvrement'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['ecole', 'section'],
+                name='unique_param_recouvrement_ecole_section',
+            ),
+        ]
+

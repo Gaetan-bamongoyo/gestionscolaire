@@ -854,7 +854,7 @@
                         <div class="stat-card">
                             <div class="stat-info">
                                 <span class="stat-title">Recettes du jour</span>
-                                <span class="stat-value" id="stat-montant-jour">{{ montant_du_jour }} FC</span>
+                                <span class="stat-value" id="stat-montant-jour">{{ montant_du_jour }} {{ devise }}</span>
                             </div>
                             <div class="stat-icon green">
                                 <i class="fas fa-arrow-trend-up"></i>
@@ -908,7 +908,7 @@
                                     <label for="frais_montant">Montant</label>
                                     <div class="amount-input-wrapper">
                                         <input type="number" step="0.01" id="frais_montant" name="frais_montant" placeholder="0.00" required>
-                                        <span class="currency-symbol">CDF</span>
+                                        <span class="currency-symbol">{{ devise }}</span>
                                     </div>
                                 </div>
 
@@ -1006,7 +1006,7 @@
                                 <input type="text" placeholder="Rechercher un élève..." onkeyup="filterTable(this, 'table-rapports')">
                             </div>
                             <span id="rapport-periode-badge" class="rapport-periode-badge" style="display:none;"></span>
-                            <button class="btn">
+                            <button class="btn" type="button" onclick="imprimerRapport()">
                                 <i class="fas fa-print"></i> Imprimer le bilan
                             </button>
                         </div>
@@ -1038,6 +1038,9 @@
     </div>
 
     <script>
+        const DEVISE = "{{ devise|escapejs }}";
+        function fmtMontant(v) { return v + ' ' + DEVISE; }
+
         function showSection(sectionId, element = null, evt = null) {
             const target = document.getElementById(sectionId);
             if (!target) {
@@ -1126,11 +1129,11 @@
             if (!montantRestant) return;
             montantRestant.dataset.max = montant;
             if (montant <= 0) {
-                montantRestant.innerHTML = 'Cet élève est à jour (solde : 0 FC)';
+                montantRestant.innerHTML = 'Cet élève est à jour (solde : 0 ' + DEVISE + ')';
                 montantRestant.style.color = '#64748b';
             } else {
                 const classeTxt = classe ? ' — ' + classe : '';
-                montantRestant.innerHTML = 'Reste à payer : <strong>' + montant + ' FC</strong>' + classeTxt;
+                montantRestant.innerHTML = 'Reste à payer : <strong>' + montant + ' ' + DEVISE + '</strong>' + classeTxt;
                 montantRestant.style.color = 'green';
             }
             validerMontant();
@@ -1208,8 +1211,8 @@
                                 const nom = formatNomEleve(eleve);
                                 const meta = [eleve.classe, eleve.matricule].filter(Boolean).join(' · ');
                                 const resteTxt = (typeof eleve.reste === 'number' && eleve.reste > 0)
-                                    ? 'Reste : ' + eleve.reste + ' FC'
-                                    : 'Solde : 0 FC';
+                                    ? 'Reste : ' + eleve.reste + ' ' + DEVISE
+                                    : 'Solde : 0 ' + DEVISE;
                                 div.innerHTML = '<strong>' + nom + '</strong><span>' + meta + ' — ' + resteTxt + '</span>';
                                 div.addEventListener('mousedown', function (e) {
                                     e.preventDefault();
@@ -1294,7 +1297,7 @@
             
             if (!isNaN(montantMax)) {
                 if (montantSaisi > montantMax) {
-                    montant_restant.innerHTML = `Erreur : Le montant saisi (${montantSaisi} FC) dépasse le reste à payer de ${montantMax} FC`;
+                    montant_restant.innerHTML = `Erreur : Le montant saisi (${montantSaisi} ${DEVISE}) dépasse le reste à payer de ${montantMax} ${DEVISE}`;
                     montant_restant.style.color = 'red';
                     btnSubmit.disabled = true;
                     btnSubmit.style.opacity = '0.5';
@@ -1306,9 +1309,9 @@
                     btnSubmit.style.opacity = '0.5';
                     btnSubmit.style.cursor = 'not-allowed';
                 } else {
-                    let text = `le montant à payer est de ${montantMax} FC`;
+                    let text = `le montant à payer est de ${montantMax} ${DEVISE}`;
                     if(montantSaisi > 0) {
-                        text += ` (Reste après paiement: ${montantMax - montantSaisi} FC)`;
+                        text += ` (Reste après paiement: ${montantMax - montantSaisi} ${DEVISE})`;
                     }
                     montant_restant.innerHTML = text;
                     montant_restant.style.color = 'green';
@@ -1354,7 +1357,7 @@
                         window.open(data.redirect, '_blank');
 
                         if(data.stats) {
-                            document.getElementById('stat-montant-jour').textContent = data.stats.montant_du_jour + ' FC';
+                            document.getElementById('stat-montant-jour').textContent = fmtMontant(data.stats.montant_du_jour);
                             document.getElementById('stat-pourcentage').textContent = data.stats.pourcentage + '%';
                         }
 
@@ -1406,7 +1409,7 @@
                 if (data.success){
                     element.closest('tr').remove();
                     if(data.stats) {
-                        document.getElementById('stat-montant-jour').textContent = data.stats.montant_du_jour + ' FC';
+                        document.getElementById('stat-montant-jour').textContent = fmtMontant(data.stats.montant_du_jour);
                         document.getElementById('stat-pourcentage').textContent = data.stats.pourcentage + '%';
                     }
                 } else {
@@ -1417,6 +1420,14 @@
                 console.error('Error:', error);
                 alert('Une erreur est survenue lors de la suppression.');
             });
+        }
+
+        function imprimerRapport() {
+            const classe = document.getElementById('select_classe_rapport').value;
+            const periode = document.getElementById('select_periode_rapport').value;
+            const url = "{% url 'finance:imprimer_rapport' %}?classe=" + encodeURIComponent(classe)
+                + "&periode=" + encodeURIComponent(periode);
+            window.open(url, '_blank');
         }
 
         function filtrerRapports() {
@@ -1467,16 +1478,16 @@
                         let badgeResteHtml;
 
                         if (resteNumerique === 0) {
-                            badgeResteHtml = '<span class="badge-reste solde"><i class="fas fa-check-circle"></i> ' + item.reste + ' FC</span>';
+                            badgeResteHtml = '<span class="badge-reste solde"><i class="fas fa-check-circle"></i> ' + fmtMontant(item.reste) + '</span>';
                         } else {
-                            badgeResteHtml = '<span class="badge-reste dette"><i class="fas fa-exclamation-circle"></i> ' + item.reste + ' FC</span>';
+                            badgeResteHtml = '<span class="badge-reste dette"><i class="fas fa-exclamation-circle"></i> ' + fmtMontant(item.reste) + '</span>';
                         }
 
                         row.innerHTML =
                             '<td><strong style="color: var(--text-primary);">' + item.eleve + '</strong></td>' +
                             '<td>' + item.classe + '</td>' +
-                            '<td><strong>' + item.total_frais + ' FC</strong></td>' +
-                            '<td class="text-paye">' + item.total_paye + ' FC</td>' +
+                            '<td><strong>' + fmtMontant(item.total_frais) + '</strong></td>' +
+                            '<td class="text-paye">' + fmtMontant(item.total_paye) + '</td>' +
                             '<td>' + badgeResteHtml + '</td>';
                         tbody.appendChild(row);
                     });

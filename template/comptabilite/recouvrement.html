@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contrôle recouvrement — {{ ecole.nom }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c5282;
+            --success: #15803d;
+            --success-bg: #dcfce7;
+            --danger: #b91c1c;
+            --danger-bg: #fee2e2;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --bg: #f1f5f9;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Montserrat', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .btn-back {
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .topbar h1 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .topbar p {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .badge-seuil {
+            background: #eff6ff;
+            color: var(--primary);
+            border: 1px solid #bfdbfe;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .layout {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+        }
+
+        .panel h2 {
+            margin: 0 0 8px;
+            font-size: 1rem;
+        }
+
+        .panel .hint {
+            margin: 0 0 16px;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        #reader {
+            width: 100%;
+            min-height: 280px;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #0f172a;
+            position: relative;
+        }
+
+        #reader video {
+            border-radius: 12px !important;
+            object-fit: cover !important;
+        }
+
+        #reader__scan_region {
+            min-height: 280px;
+        }
+
+        #camera-select {
+            cursor: pointer;
+            background: #fff;
+        }
+
+        .camera-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-muted {
+            background: #f1f5f9;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .manual-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .manual-row input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .manual-row input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(44, 82, 130, 0.15);
+        }
+
+        .scan-status {
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--muted);
+            min-height: 20px;
+        }
+
+        .result-empty {
+            text-align: center;
+            padding: 48px 16px;
+            color: var(--muted);
+        }
+
+        .result-empty i {
+            font-size: 42px;
+            margin-bottom: 12px;
+            opacity: 0.45;
+        }
+
+        .result-card.hidden { display: none; }
+        .result-empty.hidden { display: none; }
+
+        .status-banner {
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            margin-bottom: 18px;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .status-banner.ok {
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid #86efac;
+        }
+
+        .status-banner.ko {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #fca5a5;
+        }
+
+        .status-banner i {
+            margin-right: 8px;
+        }
+
+        .eleve-block {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .photo-wrap {
+            width: 110px;
+            height: 130px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            background: #f8fafc;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .photo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-wrap i {
+            font-size: 40px;
+            color: #94a3b8;
+        }
+
+        .eleve-meta h3 {
+            margin: 0 0 6px;
+            font-size: 1.05rem;
+            text-transform: uppercase;
+        }
+
+        .eleve-meta p {
+            margin: 0 0 4px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .eleve-meta strong {
+            color: var(--text);
+        }
+
+        .finance-grid {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 500px) {
+            .finance-grid { grid-template-columns: 1fr; }
+            .eleve-block { flex-direction: column; text-align: center; }
+        }
+
+        .finance-item {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .finance-item small {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+
+        .finance-item strong {
+            font-size: 15px;
+        }
+
+        .finance-item.reste.ok strong { color: var(--success); }
+        .finance-item.reste.ko strong { color: var(--danger); }
+
+        .result-actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .result-actions a {
+            text-decoration: none;
+        }
+
+        .result-card.flash {
+            animation: resultFlash 0.45s ease;
+        }
+
+        @keyframes resultFlash {
+            0% { box-shadow: 0 0 0 0 rgba(44, 82, 130, 0.0); }
+            35% { box-shadow: 0 0 0 4px rgba(44, 82, 130, 0.35); }
+            100% { box-shadow: 0 0 0 0 rgba(44, 82, 130, 0.0); }
+        }
+
+        .scan-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .scan-live.hidden { display: none; }
+
+        .scan-live .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulseDot 1s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="topbar">
+        <div class="topbar-left">
+            <a class="btn-back" href="{% url 'dashboard' %}">
+                <i class="fas fa-arrow-left"></i> Retour
+            </a>
+            <div>
+                <h1>Contrôle de recouvrement</h1>
+                <p>{{ ecole.nom }}{% if section %} — {{ section.section }}{% endif %}{% if annee %} · {{ annee.annee }}{% endif %}</p>
+            </div>
+        </div>
+        <div class="badge-seuil">
+            Seuil : {{ montant_seuil }} {{ devise }}
+            · Délai : {{ delai_regroupement }} j
+        </div>
+    </div>
+
+    <div class="layout">
+        <div class="panel">
+            <h2><i class="fas fa-camera"></i> Scanner la carte</h2>
+            <p class="hint">
+                Pointez la caméra vers le QR code de la carte élève.
+                Après un premier scan, présentez une autre carte : le résultat se met à jour automatiquement.
+            </p>
+
+            <div id="reader"></div>
+            <div class="camera-actions" style="margin-top: 10px;">
+                <label for="camera-select" style="font-size:12px;color:var(--muted);align-self:center;">Caméra</label>
+                <select id="camera-select" class="btn btn-muted" style="flex:1; min-width:160px; padding:8px 10px;">
+                    <option value="">Chargement…</option>
+                </select>
+            </div>
+
+            <div class="camera-actions">
+                <button type="button" class="btn btn-primary" id="btn-start">
+                    <i class="fas fa-video"></i> Démarrer la caméra
+                </button>
+                <button type="button" class="btn btn-muted" id="btn-stop" disabled>
+                    <i class="fas fa-stop"></i> Arrêter
+                </button>
+            </div>
+
+            <div class="manual-row">
+                <input type="text" id="matricule-input" placeholder="Saisir le matricule…" autocomplete="off">
+                <button type="button" class="btn btn-primary" id="btn-search">
+                    <i class="fas fa-search"></i> Vérifier
+                </button>
+            </div>
+            <div class="scan-status" id="scan-status">Caméra inactive.</div>
+            <div class="scan-live hidden" id="scan-live">
+                <span class="dot"></span> Scan continu actif — en attente d'une autre carte
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2><i class="fas fa-id-badge"></i> Résultat</h2>
+            <p class="hint">Photo et statut de l'élève scanné.</p>
+
+            <div class="result-empty" id="result-empty">
+                <i class="fas fa-qrcode"></i>
+                <p>Aucun scan pour le moment.<br>Scannez une carte ou saisissez un matricule.</p>
+            </div>
+
+            <div class="result-card hidden" id="result-card">
+                <div class="status-banner" id="status-banner">
+                    <i class="fas fa-check-circle"></i>
+                    <span id="status-text"></span>
+                </div>
+
+                <div class="eleve-block">
+                    <div class="photo-wrap" id="photo-wrap">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="eleve-meta">
+                        <h3 id="eleve-nom">—</h3>
+                        <p>Matricule : <strong id="eleve-matricule">—</strong></p>
+                        <p>Classe : <strong id="eleve-classe">—</strong></p>
+                        <p>Sexe : <strong id="eleve-sexe">—</strong></p>
+                    </div>
+                </div>
+
+                <div class="finance-grid">
+                    <div class="finance-item">
+                        <small>Total prévu</small>
+                        <strong id="fin-prevu">—</strong>
+                    </div>
+                    <div class="finance-item">
+                        <small>Total payé</small>
+                        <strong id="fin-paye">—</strong>
+                    </div>
+                    <div class="finance-item reste" id="fin-reste-box">
+                        <small>Reste à payer</small>
+                        <strong id="fin-reste">—</strong>
+                    </div>
+                </div>
+
+                <div class="result-actions">
+                    <a class="btn btn-muted" id="btn-profil" href="#" target="_blank">
+                        <i class="fas fa-user"></i> Voir le profil
+                    </a>
+                    <button type="button" class="btn btn-primary" id="btn-rescan">
+                        <i class="fas fa-redo"></i> Effacer l'affichage
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+        (function () {
+            var SCAN_URL = "{% url 'finance:scanner_recouvrement' %}";
+            var afficheeMatricule = '';
+            var inflight = false;
+            var pendingCode = null;
+            var html5QrCode = null;
+            var cameraRunning = false;
+            var cameras = [];
+
+            var scanStatus = document.getElementById('scan-status');
+            var scanLive = document.getElementById('scan-live');
+            var btnStart = document.getElementById('btn-start');
+            var btnStop = document.getElementById('btn-stop');
+            var btnSearch = document.getElementById('btn-search');
+            var inputMatricule = document.getElementById('matricule-input');
+            var cameraSelect = document.getElementById('camera-select');
+            var resultCard = document.getElementById('result-card');
+
+            function setStatus(msg) {
+                scanStatus.textContent = msg || '';
+            }
+
+            function setLiveScan(active) {
+                if (!scanLive) return;
+                if (active && cameraRunning) {
+                    scanLive.classList.remove('hidden');
+                } else {
+                    scanLive.classList.add('hidden');
+                }
+            }
+
+            function flashResult() {
+                resultCard.classList.remove('flash');
+                // reflow pour relancer l'animation
+                void resultCard.offsetWidth;
+                resultCard.classList.add('flash');
+            }
+
+            function fmt(v, devise) {
+                return v + ' ' + (devise || '{{ devise|escapejs }}');
+            }
+
+            function showError(message) {
+                document.getElementById('result-empty').classList.add('hidden');
+                resultCard.classList.remove('hidden');
+                flashResult();
+
+                var banner = document.getElementById('status-banner');
+                banner.className = 'status-banner ko';
+                banner.innerHTML = '<i class="fas fa-times-circle"></i><span>' + message + '</span>';
+
+                document.getElementById('photo-wrap').innerHTML = '<i class="fas fa-user-slash"></i>';
+                document.getElementById('eleve-nom').textContent = '—';
+                document.getElementById('eleve-matricule').textContent = '—';
+                document.getElementById('eleve-classe').textContent = '—';
+                document.getElementById('eleve-sexe').textContent = '—';
+                document.getElementById('fin-prevu').textContent = '—';
+                document.getElementById('fin-paye').textContent = '—';
+                document.getElementById('fin-reste').textContent = '—';
+                document.getElementById('fin-reste-box').className = 'finance-item reste';
+                document.getElementById('btn-profil').href = '#';
+            }
+
+            function showResult(data) {
+                document.getElementById('result-empty').classList.add('hidden');
+                resultCard.classList.remove('hidden');
+                flashResult();
+
+                var banner = document.getElementById('status-banner');
+                var enOrdre = data.en_ordre;
+                banner.className = 'status-banner ' + (enOrdre ? 'ok' : 'ko');
+                banner.innerHTML = (enOrdre
+                    ? '<i class="fas fa-check-circle"></i>'
+                    : '<i class="fas fa-exclamation-triangle"></i>')
+                    + '<span>' + data.message + '</span>';
+
+                var photo = document.getElementById('photo-wrap');
+                if (data.eleve.photo_url) {
+                    photo.innerHTML = '<img src="' + data.eleve.photo_url + '" alt="Photo élève">';
+                } else {
+                    photo.innerHTML = '<i class="fas fa-user"></i>';
+                }
+
+                document.getElementById('eleve-nom').textContent = data.eleve.nom;
+                document.getElementById('eleve-matricule').textContent = data.eleve.matricule || '—';
+                document.getElementById('eleve-classe').textContent = data.eleve.classe;
+                document.getElementById('eleve-sexe').textContent = data.eleve.sexe || '—';
+
+                var d = data.finance.devise;
+                document.getElementById('fin-prevu').textContent = fmt(data.finance.total_prevu, d);
+                document.getElementById('fin-paye').textContent = fmt(data.finance.total_paye, d);
+                document.getElementById('fin-reste').textContent = fmt(data.finance.reste, d);
+                document.getElementById('fin-reste-box').className =
+                    'finance-item reste ' + (enOrdre ? 'ok' : 'ko');
+
+                document.getElementById('btn-profil').href = data.profil_url || '#';
+            }
+
+            function traiterSuite() {
+                inflight = false;
+                if (pendingCode && pendingCode !== afficheeMatricule) {
+                    var next = pendingCode;
+                    pendingCode = null;
+                    verifierMatricule(next, true);
+                } else {
+                    pendingCode = null;
+                    setLiveScan(true);
+                    if (cameraRunning && afficheeMatricule) {
+                        setStatus('Résultat affiché. Présentez une autre carte pour changer.');
+                    }
+                }
+            }
+
+            function verifierMatricule(matricule, fromScan) {
+                var code = (matricule || '').trim();
+                if (!code) {
+                    setStatus('Matricule vide.');
+                    return;
+                }
+
+                // Même carte déjà affichée : ignorer (évite le spam de la caméra)
+                if (fromScan && code === afficheeMatricule) {
+                    return;
+                }
+
+                // Une requête est en cours : mémoriser la dernière carte présentée
+                if (inflight) {
+                    pendingCode = code;
+                    setStatus('Changement de carte détecté — bascule en cours…');
+                    return;
+                }
+
+                inflight = true;
+                pendingCode = null;
+                setLiveScan(false);
+                setStatus((fromScan && afficheeMatricule ? 'Nouvelle carte détectée — ' : '')
+                    + 'Vérification de « ' + code + ' »…');
+
+                fetch(SCAN_URL + '?matricule=' + encodeURIComponent(code), { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data.success) {
+                            // En erreur scan, ne bloque pas la carte suivante
+                            afficheeMatricule = code;
+                            showError(data.message || 'Élève introuvable.');
+                            setStatus(data.message || 'Échec.');
+                            traiterSuite();
+                            return;
+                        }
+                        afficheeMatricule = (data.eleve && data.eleve.matricule)
+                            ? String(data.eleve.matricule).trim()
+                            : code;
+                        // Si le QR encode un préfixe UUID, garder le code scanné pour la comparaison
+                        if (code && code !== afficheeMatricule) {
+                            afficheeMatricule = code;
+                        }
+                        showResult(data);
+                        inputMatricule.value = afficheeMatricule;
+                        traiterSuite();
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                        showError('Erreur réseau lors de la vérification.');
+                        setStatus('Erreur réseau.');
+                        traiterSuite();
+                    });
+            }
+
+            function onScanSuccess(decodedText) {
+                if (!decodedText) return;
+                verifierMatricule(String(decodedText).trim(), true);
+            }
+
+            function qrboxSize(viewfinderWidth, viewfinderHeight) {
+                var minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                var size = Math.floor(minEdge * 0.7);
+                size = Math.max(180, Math.min(size, 320));
+                return { width: size, height: size };
+            }
+
+            function pickPreferredCameraId() {
+                if (cameraSelect.value) return cameraSelect.value;
+                for (var i = 0; i < cameras.length; i++) {
+                    var label = (cameras[i].label || '').toLowerCase();
+                    if (label.indexOf('back') >= 0 || label.indexOf('arrière') >= 0
+                        || label.indexOf('rear') >= 0 || label.indexOf('environment') >= 0) {
+                        return cameras[i].id;
+                    }
+                }
+                return cameras.length ? cameras[cameras.length - 1].id : null;
+            }
+
+            function fillCameraList() {
+                if (typeof Html5Qrcode === 'undefined') {
+                    cameraSelect.innerHTML = '<option value="">Scan indisponible</option>';
+                    return;
+                }
+                Html5Qrcode.getCameras().then(function (devices) {
+                    cameras = devices || [];
+                    cameraSelect.innerHTML = '';
+                    if (!cameras.length) {
+                        cameraSelect.innerHTML = '<option value="">Aucune caméra détectée</option>';
+                        setStatus('Aucune caméra détectée. Utilisez la saisie manuelle.');
+                        return;
+                    }
+                    cameras.forEach(function (cam, idx) {
+                        var opt = document.createElement('option');
+                        opt.value = cam.id;
+                        opt.textContent = cam.label || ('Caméra ' + (idx + 1));
+                        cameraSelect.appendChild(opt);
+                    });
+                    cameraSelect.value = pickPreferredCameraId();
+                    setStatus('Caméra prête. Cliquez sur « Démarrer ».');
+                }).catch(function (err) {
+                    console.error(err);
+                    cameraSelect.innerHTML = '<option value="">Accès caméra refusé</option>';
+                    setStatus('Autorisez l\'accès à la caméra dans le navigateur.');
+                });
+            }
+
+            function startCamera() {
+                if (cameraRunning || typeof Html5Qrcode === 'undefined') {
+                    if (typeof Html5Qrcode === 'undefined') {
+                        setStatus('Bibliothèque de scan indisponible.');
+                    }
+                    return;
+                }
+
+                var cameraId = pickPreferredCameraId();
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode('reader', {
+                        verbose: false,
+                        experimentalFeatures: {
+                            useBarCodeDetectorIfSupported: true
+                        }
+                    });
+                }
+
+                setStatus('Ouverture de la caméra…');
+                btnStart.disabled = true;
+
+                var config = {
+                    fps: 24,
+                    qrbox: qrboxSize,
+                    aspectRatio: 1.333334,
+                    disableFlip: false
+                };
+
+                function onStarted() {
+                    cameraRunning = true;
+                    btnStart.disabled = true;
+                    btnStop.disabled = false;
+                    cameraSelect.disabled = true;
+                    setLiveScan(true);
+                    setStatus('Caméra active — scannez une carte, puis enchaînez avec la suivante.');
+                }
+
+                function onFailed(err) {
+                    console.error(err);
+                    setStatus('Impossible d\'ouvrir la caméra. Changez de caméra dans la liste ou saisissez le matricule.');
+                    btnStart.disabled = false;
+                    btnStop.disabled = true;
+                    cameraSelect.disabled = false;
+                    setLiveScan(false);
+                }
+
+                var startPromise;
+                if (cameraId) {
+                    startPromise = html5QrCode.start(cameraId, config, onScanSuccess, function () {});
+                } else {
+                    startPromise = html5QrCode.start(
+                        { facingMode: 'environment' },
+                        config,
+                        onScanSuccess,
+                        function () {}
+                    );
+                }
+
+                startPromise.then(onStarted).catch(function (err) {
+                    console.warn('Échec caméra sélectionnée, repli automatique…', err);
+                    return html5QrCode.start(
+                        { facingMode: 'user' },
+                        config,
+                        onScanSuccess,
+                        function () {}
+                    ).then(onStarted);
+                }).catch(onFailed);
+            }
+
+            function stopCamera() {
+                if (!html5QrCode || !cameraRunning) return;
+                html5QrCode.stop().then(function () {
+                    html5QrCode.clear();
+                    cameraRunning = false;
+                    btnStart.disabled = false;
+                    btnStop.disabled = true;
+                    cameraSelect.disabled = false;
+                    setLiveScan(false);
+                    setStatus('Caméra arrêtée.');
+                }).catch(function (err) {
+                    console.error(err);
+                    cameraRunning = false;
+                    btnStart.disabled = false;
+                    btnStop.disabled = true;
+                    cameraSelect.disabled = false;
+                    setLiveScan(false);
+                });
+            }
+
+            btnStart.addEventListener('click', startCamera);
+            btnStop.addEventListener('click', stopCamera);
+            btnSearch.addEventListener('click', function () {
+                verifierMatricule(inputMatricule.value, false);
+            });
+            inputMatricule.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    verifierMatricule(inputMatricule.value, false);
+                }
+            });
+            document.getElementById('btn-rescan').addEventListener('click', function () {
+                afficheeMatricule = '';
+                pendingCode = null;
+                resultCard.classList.add('hidden');
+                document.getElementById('result-empty').classList.remove('hidden');
+                inputMatricule.value = '';
+                inputMatricule.focus();
+                setLiveScan(cameraRunning);
+                setStatus(cameraRunning
+                    ? 'Affichage effacé — présentez une carte pour scanner.'
+                    : 'Saisissez un matricule ou démarrez la caméra.');
+            });
+
+            fillCameraList();
+        })();
+    </script>
+</body>
+</html>
