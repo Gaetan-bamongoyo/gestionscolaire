@@ -14,6 +14,8 @@ from gestionscolaire.fonctions import (
     get_eleve_for_user,
     paiement_belongs_user,
     repartitions_frais_classe,
+    devise_ecole,
+    parametre_recouvrement,
 )
 
 logger = logging.getLogger(__name__)
@@ -39,7 +41,8 @@ def get_finance_stats(ecole, section):
         
     return {
         "montant_du_jour": montant_du_jour,
-        "pourcentage": pourcentage
+        "pourcentage": pourcentage,
+        "devise": devise_ecole(ecole),
     }
 
 
@@ -52,6 +55,26 @@ def _eleves_inscrits_queryset(ecole, section, annee):
         inscriptions__classe__section=section,
         inscriptions__classe__ecole=ecole,
     ).distinct()
+
+
+def _eleves_inscrits_tous_queryset(ecole, section):
+    """Élèves ayant au moins une inscription dans la section (toutes années)."""
+    return Eleves.objects.filter(
+        inscriptions__classe__section=section,
+        inscriptions__classe__ecole=ecole,
+    ).distinct()
+
+
+def _inscription_eleve(eleve, ecole, section, annee=None):
+    """Dernière inscription de l'élève (optionnellement pour une année donnée)."""
+    qs = Inscriptions.objects.filter(
+        eleve=eleve,
+        classe__section=section,
+        classe__ecole=ecole,
+    ).select_related('classe', 'classe__option', 'annee')
+    if annee:
+        qs = qs.filter(annee=annee)
+    return qs.order_by('-dateinscription', '-annee__annee').first()
 
 
 def _filtrer_eleves_par_recherche(queryset, query):
@@ -127,6 +150,59 @@ def _situation_financiere_eleve(eleve, ecole, section, annee, periode_debut=None
     }
 
 
+def _situations_profil_eleve(eleve, ecole, section, annee):
+    """Lignes du tableau situation financière (profil élève)."""
+    inscription = Inscriptions.objects.filter(eleve=eleve, annee=annee).first()
+    if not inscription:
+        return {
+            'situations': [],
+            'total_paye': 0,
+            'total_prevu': 0,
+            'dette_totale': 0,
+        }
+
+    repartitions = repartitions_frais_classe(
+        inscription.classe, ecole, section, annee
+    ).select_related('frais')
+
+    situations = []
+    total_paye = 0
+    total_prevu = 0
+
+    for rep in repartitions:
+        paiements = Paiement.objects.filter(eleve=eleve, frais=rep, annee=annee)
+        montant_paye = paiements.aggregate(total=Sum('montant'))['total'] or 0
+        montant_prevu = rep.montant
+        reste = montant_prevu - montant_paye
+        total_paye += montant_paye
+        total_prevu += montant_prevu
+
+        if reste <= 0:
+            statut = 'Soldé'
+        elif montant_paye > 0:
+            statut = 'Partiellement payé'
+        else:
+            statut = 'Non payé'
+
+        dernier = paiements.order_by('date').last()
+        situations.append({
+            'id': str(rep.id),
+            'motif': rep.motif,
+            'montant_prevu': montant_prevu,
+            'montant_paye': montant_paye,
+            'reste': reste,
+            'statut': statut,
+            'date': dernier.date.strftime('%d/%m/%Y') if dernier else '',
+        })
+
+    return {
+        'situations': situations,
+        'total_paye': total_paye,
+        'total_prevu': total_prevu,
+        'dette_totale': total_prevu - total_paye,
+    }
+
+
 def _reste_a_payer_eleve(eleve, ecole, section, annee):
     """Calcule le reste total à payer (somme des tranches non soldées)."""
     situation = _situation_financiere_eleve(eleve, ecole, section, annee)
@@ -164,6 +240,86 @@ def _libelle_periode(periode):
         'year': 'Année scolaire',
     }
     return labels.get(periode, 'Année scolaire')
+
+
+def _donnees_rapport_financier(ecole, section, classe_id='all', periode='year'):
+    """Lignes et totaux du bilan financier selon classe et période."""
+    annee = annee_active(ecole)
+    if not annee:
+        return {
+            'rows': [],
+            'periode_label': _libelle_periode(periode),
+            'filtre_calendaire': False,
+            'annee': None,
+            'classe_label': 'Toutes les classes',
+            'totaux': {'total_frais': 0, 'total_paye': 0, 'reste': 0},
+        }
+
+    date_debut, date_fin = _plage_dates_periode(periode)
+    filtre_calendaire = date_debut is not None and date_fin is not None
+
+    inscriptions = Inscriptions.objects.filter(
+        annee=annee,
+        classe__section=section,
+        classe__ecole=ecole,
+    ).select_related('eleve', 'classe')
+
+    classe_label = 'Toutes les classes'
+    if classe_id and classe_id != 'all':
+        inscriptions = inscriptions.filter(classe_id=classe_id)
+        classe_obj = Classes.objects.filter(id=classe_id, ecole=ecole, section=section).first()
+        if classe_obj:
+            classe_label = classe_obj.classe
+
+    rows = []
+    sum_frais = sum_paye = sum_reste = 0
+    for ins in inscriptions:
+        situation = _situation_financiere_eleve(
+            ins.eleve,
+            ecole,
+            section,
+            annee,
+            date_debut if filtre_calendaire else None,
+            date_fin if filtre_calendaire else None,
+        )
+        if situation is None:
+            continue
+
+        total_frais = situation['total_prevu']
+        total_paye = (
+            situation['total_paye_periode']
+            if filtre_calendaire
+            else situation['total_paye_annee']
+        )
+        reste = situation['reste']
+
+        if filtre_calendaire and total_paye == 0:
+            continue
+
+        rows.append({
+            'eleve': f"{ins.eleve.nom} {ins.eleve.postnom or ''} {ins.eleve.prenom}".strip(),
+            'classe': str(ins.classe.classe) if ins.classe else 'N/A',
+            'total_frais': total_frais,
+            'total_paye': total_paye,
+            'reste': reste,
+        })
+        sum_frais += total_frais
+        sum_paye += total_paye
+        sum_reste += reste
+
+    rows.sort(key=lambda x: (x['classe'], x['eleve']))
+    return {
+        'rows': rows,
+        'periode_label': _libelle_periode(periode),
+        'filtre_calendaire': filtre_calendaire,
+        'annee': annee,
+        'classe_label': classe_label,
+        'totaux': {
+            'total_frais': sum_frais,
+            'total_paye': sum_paye,
+            'reste': sum_reste,
+        },
+    }
 
 
 # une fonction qui verifier si le montant que l'utilisateur saisie est inferieur au montant total
@@ -233,54 +389,70 @@ def recherche_montant_tranche(request):
 @login_required
 def create_frais(request):
     try:
-        if request.user.is_authenticated:
-            if request.method == 'POST':
-                data = request.POST
-                get_id = data.get('id_frais')
-                get_frais = data.get('frais_montant')
-                get_classe = data.get('frais_classe')
-                get_type = data.get('frais_type')
-                get_is_obligatoire = data.get('is_obligatoire')
-                
-                # Gestion de la classe optionnelle (peut être vide pour "Toutes les classes")
-                get_classe_by_id = None
-                if get_classe:
-                    get_classe_by_id = Classes.objects.get(id=get_classe, ecole=ecole, section=section)
-                
+        if not request.user.is_authenticated or request.method != 'POST':
+            return JsonResponse({"success": False, "message": "Requête invalide"})
 
-                # recuperer l'ecole, la section et l'annee
-                ecole = request.user.ecole
-                section = request.user.section
-                annee = annee_active(ecole)
-                if not annee:
-                    return JsonResponse({"success": False, "message": "Aucune année scolaire active."})
-                
-                # verifier si l'id existe (mode modification)
-                if get_id:
-                    get_frais_by_id = Frais.objects.get(id=get_id, ecole=ecole)
-                    get_frais_by_id.frais = get_frais
-                    get_frais_by_id.is_obligatoire = get_is_obligatoire
-                    get_frais_by_id.type_frais = get_type
-                    get_frais_by_id.classe = get_classe_by_id
-                    get_frais_by_id.save()
+        data = request.POST
+        ecole = request.user.ecole
+        section = request.user.section
+        annee = annee_active(ecole)
+        if not annee:
+            return JsonResponse({"success": False, "message": "Aucune année scolaire active."})
 
-                    return JsonResponse({"success":True, "message": "Modifier avec succes"})
-                else:
-                    # verifier si le frais existe deja pour cette classe et annee
-                    if Frais.objects.filter(classe = get_classe_by_id, section = section, ecole = ecole, annee = annee, type_frais = get_type).exists():
-                        return JsonResponse({"success":False, "message": "le frais existe deja"})
-                    
-                    Frais.objects.create(
-                        classe = get_classe_by_id,
-                        frais = get_frais,
-                        annee = annee,
-                        section = section,
-                        ecole = ecole,
-                        type_frais = get_type,
-                        is_obligatoire = get_is_obligatoire
-                    )
-                    return JsonResponse({"success":True, "message": "enregistrer avec succes"})
-        return JsonResponse({"success":False, "message": "Requête invalide"})
+        get_id = data.get('id_frais') or None
+        get_frais_raw = data.get('frais_montant')
+        get_classe = data.get('frais_classe')
+        get_type = data.get('frais_type')
+        get_is_obligatoire = data.get('is_obligatoire') in ('1', 'on', 'true', 'True')
+
+        if not get_frais_raw:
+            return JsonResponse({"success": False, "message": "Le montant est obligatoire."})
+        if not get_type:
+            return JsonResponse({"success": False, "message": "Veuillez sélectionner un type de frais."})
+
+        try:
+            montant_frais = int(float(get_frais_raw))
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": "Montant invalide."})
+
+        get_classe_by_id = None
+        if get_classe:
+            get_classe_by_id = Classes.objects.get(
+                id=get_classe, ecole=ecole, section=section
+            )
+
+        if get_id:
+            get_frais_by_id = Frais.objects.get(id=get_id, ecole=ecole)
+            get_frais_by_id.frais = montant_frais
+            get_frais_by_id.is_obligatoire = get_is_obligatoire
+            get_frais_by_id.type_frais = get_type
+            get_frais_by_id.classe = get_classe_by_id
+            get_frais_by_id.save()
+            return JsonResponse({"success": True, "message": "Modifier avec succes"})
+
+        if Frais.objects.filter(
+            classe=get_classe_by_id,
+            section=section,
+            ecole=ecole,
+            annee=annee,
+            type_frais=get_type,
+        ).exists():
+            return JsonResponse({"success": False, "message": "le frais existe deja"})
+
+        Frais.objects.create(
+            classe=get_classe_by_id,
+            frais=montant_frais,
+            annee=annee,
+            section=section,
+            ecole=ecole,
+            type_frais=get_type,
+            is_obligatoire=get_is_obligatoire,
+        )
+        return JsonResponse({"success": True, "message": "enregistrer avec succes"})
+    except Classes.DoesNotExist:
+        return JsonResponse({"success": False, "message": "Classe invalide."}, status=400)
+    except Frais.DoesNotExist:
+        return JsonResponse({"success": False, "message": "Frais introuvable."}, status=404)
     except Exception:
         logger.exception("Erreur create_frais")
         return JsonResponse({"success": False, "message": "Erreur lors de l'enregistrement des frais."})
@@ -288,52 +460,65 @@ def create_frais(request):
 @login_required
 def create_repartition_frais(request):
     try:
-        if request.user.is_authenticated:
-            if request.method == 'POST':
-                data = request.POST
-                get_id = data.get('id_repartition')
-                get_motif = data.get('repartition_motif')
-                get_montant = data.get('repartition_montant')
-                get_frais = data.get('repartition_frais')
-                
-                if not get_frais:
-                    return JsonResponse({"success": False, "message": "Veuillez sélectionner un frais principal."})
-                    
-                get_frais_id = Frais.objects.get(id=get_frais, ecole=ecole)
+        if not request.user.is_authenticated or request.method != 'POST':
+            return JsonResponse({"success": False, "message": "Requête invalide"})
 
-                # recuperer l'ecole, la section et l'annee
-                ecole = request.user.ecole
-                section = request.user.section
-                annee = annee_active(ecole)
-                if not annee:
-                    return JsonResponse({"success": False, "message": "Aucune année scolaire active."})
+        data = request.POST
+        ecole = request.user.ecole
+        section = request.user.section
+        annee = annee_active(ecole)
+        if not annee:
+            return JsonResponse({"success": False, "message": "Aucune année scolaire active."})
 
-                # verifier si l'id existe
-                if get_id:
-                    get_id_rep = RepartitionFrais.objects.get(id=get_id, ecole=ecole, section=section)
-                    get_id_rep.motif = get_motif
-                    get_id_rep.frais = get_frais_id
-                    get_id_rep.montant = get_montant
-                    get_id_rep.save()
+        get_id = data.get('id_repartition') or None
+        get_motif = data.get('repartition_motif')
+        get_montant_raw = data.get('repartition_montant')
+        get_frais = data.get('repartition_frais')
 
-                    # return redirect(reverse('setting') + '#repartition')
-                    return JsonResponse({"success":True, "message":"Modifier avec succes"})
-                
-                # verifier si le repartition existe
-                if RepartitionFrais.objects.filter(motif = get_motif, frais = get_frais_id, section = section, ecole = ecole, annee = annee).exists():
-                    return JsonResponse({"success":False, "message": "Motif et frais deja enregistrer"})
+        if not get_frais:
+            return JsonResponse({"success": False, "message": "Veuillez sélectionner un frais principal."})
+        if not get_motif:
+            return JsonResponse({"success": False, "message": "Le motif est obligatoire."})
+        if not get_montant_raw:
+            return JsonResponse({"success": False, "message": "Le montant est obligatoire."})
 
-                RepartitionFrais.objects.create(
-                    motif = get_motif,
-                    frais = get_frais_id,
-                    section = section,
-                    montant = get_montant,
-                    ecole = ecole,
-                    annee = annee
-                )
-                # return redirect(reverse('setting') + '#repartition')
-                return JsonResponse({"success":True, "message":"enregistrer avec succes"})
-        return JsonResponse({"success":False, "message": "Requête invalide"})
+        try:
+            montant = int(float(get_montant_raw))
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": "Montant invalide."})
+
+        get_frais_id = Frais.objects.get(id=get_frais, ecole=ecole)
+
+        if get_id:
+            get_id_rep = RepartitionFrais.objects.get(id=get_id, ecole=ecole, section=section)
+            get_id_rep.motif = get_motif
+            get_id_rep.frais = get_frais_id
+            get_id_rep.montant = montant
+            get_id_rep.save()
+            return JsonResponse({"success": True, "message": "Modifier avec succes"})
+
+        if RepartitionFrais.objects.filter(
+            motif=get_motif,
+            frais=get_frais_id,
+            section=section,
+            ecole=ecole,
+            annee=annee,
+        ).exists():
+            return JsonResponse({"success": False, "message": "Motif et frais deja enregistrer"})
+
+        RepartitionFrais.objects.create(
+            motif=get_motif,
+            frais=get_frais_id,
+            section=section,
+            montant=montant,
+            ecole=ecole,
+            annee=annee,
+        )
+        return JsonResponse({"success": True, "message": "enregistrer avec succes"})
+    except Frais.DoesNotExist:
+        return JsonResponse({"success": False, "message": "Frais principal introuvable."}, status=404)
+    except RepartitionFrais.DoesNotExist:
+        return JsonResponse({"success": False, "message": "Répartition introuvable."}, status=404)
     except Exception:
         logger.exception("Erreur create_repartition_frais")
         return JsonResponse({"success": False, "message": "Erreur lors de la répartition."})
@@ -375,25 +560,40 @@ def recherche_eleve(request):
 
     ecole = request.user.ecole
     section = request.user.section
+    scope = request.GET.get("scope", "annee")
     annee = annee_active(ecole)
-    if not annee:
-        return JsonResponse([], safe=False)
 
-    eleves = _filtrer_eleves_par_recherche(
-        _eleves_inscrits_queryset(ecole, section, annee),
-        query,
-    )[:10]
+    if scope == "inscrits":
+        base_qs = _eleves_inscrits_tous_queryset(ecole, section)
+    else:
+        if not annee:
+            return JsonResponse([], safe=False)
+        base_qs = _eleves_inscrits_queryset(ecole, section, annee)
+
+    eleves = _filtrer_eleves_par_recherche(base_qs, query)[:10]
 
     data = []
     for eleve in eleves:
-        active_ins = Inscriptions.objects.filter(
-            eleve=eleve,
-            annee=annee,
-        ).select_related('classe').first()
-        classe_name = active_ins.classe.classe if active_ins and active_ins.classe else "N/A"
-        reste, _ = _reste_a_payer_eleve(eleve, ecole, section, annee)
+        if scope == "inscrits":
+            inscription = _inscription_eleve(eleve, ecole, section)
+        else:
+            inscription = _inscription_eleve(eleve, ecole, section, annee)
+
+        classe_name = "N/A"
+        annee_label = ""
+        if inscription and inscription.classe:
+            classe_name = inscription.classe.classe
+            if inscription.classe.option:
+                classe_name += f" / {inscription.classe.option.option}"
+            if scope == "inscrits" and inscription.annee:
+                annee_label = inscription.annee.annee
+
+        reste = None
+        if scope != "inscrits" and annee:
+            reste, _ = _reste_a_payer_eleve(eleve, ecole, section, annee)
+
         photo_url = eleve.photo.url if eleve.photo else None
-        data.append({
+        item = {
             'id': str(eleve.id),
             'nom': eleve.nom,
             'prenom': eleve.prenom,
@@ -402,8 +602,12 @@ def recherche_eleve(request):
             'matricule': eleve.matricule or '',
             'classe': classe_name,
             'photo_url': photo_url,
-            'reste': reste if reste is not None else 0,
-        })
+        }
+        if annee_label:
+            item['annee'] = annee_label
+        if reste is not None:
+            item['reste'] = reste
+        data.append(item)
     return JsonResponse(data, safe=False)
 
 
@@ -586,7 +790,7 @@ def create_paiement_profil_eleve(request, id):
         Paiement.objects.create(
             eleve=eleve_id,
             frais=get_repartition_obj,
-            montant=montant,
+            montant=int(float(montant)),
             annee=get_repartition_obj.annee,
             ecole=ecole,
             section=section,
@@ -594,7 +798,16 @@ def create_paiement_profil_eleve(request, id):
             reference=transaction_ref
         )
 
-        return redirect(reverse('scolaire:profil_eleve', args=[eleve_id.id]) + '#finance')
+        recu_url = reverse('finance:recu', args=[transaction_ref])
+        finance_data = _situations_profil_eleve(
+            eleve_id, ecole, section, get_repartition_obj.annee
+        )
+        return JsonResponse({
+            "success": True,
+            "message": "Paiement enregistré avec succès",
+            "redirect": recu_url,
+            **finance_data,
+        })
     except RepartitionFrais.DoesNotExist:
         return JsonResponse({"success": False, "message": "Tranche de frais introuvable."}, status=404)
     except Exception:
@@ -707,61 +920,216 @@ def verifier_paiement(request, reference):
 
 @login_required
 def ajax_rapports_financiers(request):
-    classe_id = request.GET.get("classe", "all")
-    periode = request.GET.get("periode", "year")
+    classe_id = request.GET.get('classe', 'all')
+    periode = request.GET.get('periode', 'year')
+    rapport = _donnees_rapport_financier(
+        request.user.ecole,
+        request.user.section,
+        classe_id,
+        periode,
+    )
+    return JsonResponse({
+        'rows': rapport['rows'],
+        'periode_label': rapport['periode_label'],
+        'filtre_calendaire': rapport['filtre_calendaire'],
+    }, safe=False)
+
+
+@login_required
+def imprimer_rapport(request):
+    classe_id = request.GET.get('classe', 'all')
+    periode = request.GET.get('periode', 'year')
+    rapport = _donnees_rapport_financier(
+        request.user.ecole,
+        request.user.section,
+        classe_id,
+        periode,
+    )
+    context = {
+        'ecole': request.user.ecole,
+        'section': request.user.section,
+        'classe_label': rapport['classe_label'],
+        'periode_label': rapport['periode_label'],
+        'filtre_calendaire': rapport['filtre_calendaire'],
+        'annee': rapport['annee'],
+        'rows': rapport['rows'],
+        'totaux': rapport['totaux'],
+        'date_impression': timezone.localdate(),
+    }
+    return render(request, 'comptabilite/rapport_imprimer.html', context)
+
+
+@login_required
+def recouvrement_page(request):
+    ecole = request.user.ecole
+    section = request.user.section
+    cfg = parametre_recouvrement(ecole, section)
+    return render(request, 'comptabilite/recouvrement.html', {
+        'ecole': ecole,
+        'section': section,
+        'annee': annee_active(ecole),
+        'montant_seuil': cfg['montant_recouvre'],
+        'delai_regroupement': cfg['delai_regroupement'],
+    })
+
+
+@login_required
+def scanner_recouvrement(request):
+    """Recherche un élève par matricule (QR carte) et renvoie son statut de recouvrement."""
+    matricule = (request.GET.get('matricule') or '').strip()
+    if not matricule:
+        return JsonResponse({'success': False, 'message': 'Matricule requis.'})
+
     ecole = request.user.ecole
     section = request.user.section
     annee = annee_active(ecole)
-    if not annee:
-        return JsonResponse({"rows": [], "periode_label": _libelle_periode(periode)}, safe=False)
-
-    date_debut, date_fin = _plage_dates_periode(periode)
-    filtre_calendaire = date_debut is not None and date_fin is not None
-
-    inscriptions = Inscriptions.objects.filter(
-        annee=annee,
-        classe__section=section,
-        classe__ecole=ecole,
-    ).select_related("eleve", "classe")
-
-    if classe_id and classe_id != "all":
-        inscriptions = inscriptions.filter(classe_id=classe_id)
-
-    data = []
-    for ins in inscriptions:
-        situation = _situation_financiere_eleve(
-            ins.eleve,
-            ecole,
-            section,
-            annee,
-            date_debut if filtre_calendaire else None,
-            date_fin if filtre_calendaire else None,
-        )
-        if situation is None:
-            continue
-
-        total_frais = situation['total_prevu']
-        total_paye = (
-            situation['total_paye_periode']
-            if filtre_calendaire
-            else situation['total_paye_annee']
-        )
-        reste = situation['reste']
-
-        if filtre_calendaire and total_paye == 0:
-            continue
-
-        data.append({
-            "eleve": f"{ins.eleve.nom} {ins.eleve.postnom or ''} {ins.eleve.prenom}".strip(),
-            "classe": str(ins.classe.classe) if ins.classe else "N/A",
-            "total_frais": total_frais,
-            "total_paye": total_paye,
-            "reste": reste,
+    if not ecole or not section or not annee:
+        return JsonResponse({
+            'success': False,
+            'message': "École, section ou année scolaire active manquante.",
         })
 
-    data.sort(key=lambda x: (x["classe"], x["eleve"]))
+    eleve = Eleves.objects.filter(
+        Q(ecole=ecole) | Q(inscriptions__classe__ecole=ecole),
+        matricule__iexact=matricule,
+    ).distinct().first()
+
+    # Fallback carte sans matricule : 8 premiers caractères de l'UUID
+    if not eleve and len(matricule) >= 8:
+        prefix = matricule[:8].lower()
+        for candidat in Eleves.objects.filter(
+            Q(ecole=ecole) | Q(inscriptions__classe__ecole=ecole)
+        ).distinct().only('id'):
+            if str(candidat.id).lower().startswith(prefix):
+                eleve = Eleves.objects.get(id=candidat.id)
+                break
+
+    if not eleve:
+        return JsonResponse({
+            'success': False,
+            'message': "Aucun élève trouvé pour ce matricule.",
+        })
+
+    inscription = Inscriptions.objects.filter(
+        eleve=eleve,
+        annee=annee,
+        classe__ecole=ecole,
+        classe__section=section,
+    ).select_related('classe', 'classe__option').first()
+
+    if not inscription:
+        return JsonResponse({
+            'success': False,
+            'message': "Cet élève n'est pas inscrit dans votre section pour l'année en cours.",
+        })
+
+    situation = _situation_financiere_eleve(eleve, ecole, section, annee)
+    if situation is None:
+        return JsonResponse({
+            'success': False,
+            'message': "Impossible de calculer la situation financière.",
+        })
+
+    cfg = parametre_recouvrement(ecole, section)
+    seuil = cfg['montant_recouvre'] or 0
+    reste = situation['reste']
+
+    # Seuil 0 : en ordre seulement si entièrement soldé ; sinon reste < seuil
+    if seuil <= 0:
+        en_ordre = reste <= 0
+    else:
+        en_ordre = reste < seuil
+
+    photo_url = ''
+    if eleve.photo:
+        try:
+            photo_url = request.build_absolute_uri(eleve.photo.url)
+        except ValueError:
+            photo_url = ''
+
+    nom = ' '.join(
+        p for p in [eleve.nom, eleve.postnom or '', eleve.prenom] if p
+    ).strip()
+    classe_label = inscription.classe.classe
+    if inscription.classe.option:
+        classe_label = f"{classe_label} — {inscription.classe.option.option}"
+
     return JsonResponse({
-        "rows": data,
-        "periode_label": _libelle_periode(periode),
-        "filtre_calendaire": filtre_calendaire,
-    }, safe=False)
+        'success': True,
+        'en_ordre': en_ordre,
+        'message': (
+            "L'élève est en ordre."
+            if en_ordre
+            else "L'élève n'est pas en ordre."
+        ),
+        'eleve': {
+            'id': str(eleve.id),
+            'nom': nom,
+            'matricule': eleve.matricule or '',
+            'sexe': eleve.sexe or '',
+            'photo_url': photo_url,
+            'classe': classe_label,
+        },
+        'finance': {
+            'total_prevu': situation['total_prevu'],
+            'total_paye': situation['total_paye_annee'],
+            'reste': reste,
+            'seuil': seuil,
+            'devise': devise_ecole(ecole),
+            'sans_frais': situation.get('sans_frais', False),
+        },
+        'profil_url': reverse('scolaire:profil_eleve', args=[eleve.id]),
+    })
+
+
+@login_required
+def save_parametre_recouvrement(request):
+    try:
+        if request.method != 'POST':
+            return JsonResponse({'success': False, 'message': 'Requête invalide.'})
+
+        ecole = request.user.ecole
+        section = request.user.section
+        if not ecole or not section:
+            return JsonResponse({'success': False, 'message': 'École ou section manquante.'})
+
+        montant_raw = request.POST.get('montant_recouvre', '').strip()
+        delai_raw = request.POST.get('delai_regroupement', '').strip()
+
+        if montant_raw == '':
+            return JsonResponse({'success': False, 'message': 'Le montant à recouvrer est obligatoire.'})
+        if delai_raw == '':
+            return JsonResponse({'success': False, 'message': 'Le délai de regroupement est obligatoire.'})
+
+        try:
+            montant_recouvre = int(float(montant_raw))
+            delai_regroupement = int(delai_raw)
+        except (TypeError, ValueError):
+            return JsonResponse({'success': False, 'message': 'Valeurs numériques invalides.'})
+
+        if montant_recouvre < 0:
+            return JsonResponse({'success': False, 'message': 'Le montant ne peut pas être négatif.'})
+        if delai_regroupement < 1:
+            return JsonResponse({'success': False, 'message': 'Le délai doit être d\'au moins 1 jour.'})
+
+        ParametreRecouvrement.objects.update_or_create(
+            ecole=ecole,
+            section=section,
+            defaults={
+                'montant_recouvre': montant_recouvre,
+                'delai_regroupement': delai_regroupement,
+                'is_active': True,
+            },
+        )
+        return JsonResponse({
+            'success': True,
+            'message': 'Paramètres de recouvrement enregistrés.',
+            'montant_recouvre': montant_recouvre,
+            'delai_regroupement': delai_regroupement,
+        })
+    except Exception:
+        logger.exception('Erreur save_parametre_recouvrement')
+        return JsonResponse({
+            'success': False,
+            'message': 'Erreur lors de l\'enregistrement des paramètres.',
+        })

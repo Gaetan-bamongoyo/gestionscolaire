@@ -16,6 +16,9 @@ urlpatterns = [
     path('modifier_eleve', modifierEleve, name='modifier_eleve'),
     path('nouvelle_option', create_option, name='nouvelle_option'),
     path('profil/<uuid:id>/', profilEleve, name='profil_eleve'),
+    path('profil/<uuid:id>/attestation/', attestation_scolarite, name='attestation_scolarite'),
+    path('profil/<uuid:id>/carte/', carte_eleve, name='carte_eleve'),
     path('upload_photo/<uuid:id>/', uploadPhoto, name='upload_photo'),
     path('reinscrire/<uuid:id>/', reinscrireEleve, name='reinscrire_eleve'),
+    path('devise/', create_devise, name='create_devise'),
 ]

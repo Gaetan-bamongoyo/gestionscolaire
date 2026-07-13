@@ -16,5 +16,9 @@ urlpatterns = [
     path('recu/<str:id>/', get_recu, name='recu'), 
     path('verif/<str:reference>/', verifier_paiement, name='verifier_paiement'),
     path('ajax_rapports_financiers/', ajax_rapports_financiers, name='ajax_rapports_financiers'),
+    path('rapport/imprimer/', imprimer_rapport, name='imprimer_rapport'),
+    path('parametre_recouvrement/', save_parametre_recouvrement, name='save_parametre_recouvrement'),
+    path('recouvrement/', recouvrement_page, name='recouvrement'),
+    path('recouvrement/scan/', scanner_recouvrement, name='scanner_recouvrement'),
     path('create_paiement_profil_eleve/<uuid:id>/', create_paiement_profil_eleve, name='create_paiement_profil_eleve'),
 ]

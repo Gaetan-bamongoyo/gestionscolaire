@@ -2,7 +2,7 @@ import logging
 from django.db import IntegrityError
 from django.urls import reverse
 from django.shortcuts import render, redirect
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.db.models import Sum
 from datetime import date
 from .models import *
@@ -10,7 +10,8 @@ from user.models import *
 from finance.models import *
 from django.contrib.auth.decorators import login_required
 from finance.models import Frais, Paiement
-from gestionscolaire.fonctions import annee_active, get_eleve_for_user, repartitions_frais_classe
+from gestionscolaire.fonctions import annee_active, get_eleve_for_user, repartitions_frais_classe, devise_ecole, enregistrer_devise_ecole, parametre_recouvrement
+from .attestation_pdf import build_attestation_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -244,6 +245,7 @@ def settingPage(request):
         get_frais_obligatoire = Frais.objects.filter(ecole = get_ecole, section = request.user.section, is_obligatoire=True, annee = annee_actuelle, type_frais='Scolarite').order_by('classe__classe')
         get_repartition = RepartitionFrais.objects.filter(ecole = get_ecole, section = request.user.section, annee = annee_actuelle).order_by('frais__classe__classe')
         get_options = Options.objects.filter(ecole = get_ecole) 
+        recouvrement_cfg = parametre_recouvrement(get_ecole, request.user.section)
 
         context = {
             'section':sections_disponible,
@@ -257,7 +259,10 @@ def settingPage(request):
             'repartition_frais':get_repartition,
             'options': get_options,
             'liste_section':get_sections,
-            'frais_obligatoire': get_frais_obligatoire
+            'frais_obligatoire': get_frais_obligatoire,
+            'devise_actuelle': devise_ecole(get_ecole),
+            'recouvrement_montant': recouvrement_cfg['montant_recouvre'],
+            'recouvrement_delai': recouvrement_cfg['delai_regroupement'],
         }
         return render(request, 'setting.html', context)
 
@@ -594,8 +599,12 @@ def profilEleve(request, id):
 
         # historique des inscriptions
         inscriptions_all = Inscriptions.objects.filter(
-            eleve=eleve).select_related(
-            'classe', 'annee','classe__ecole').order_by('-dateinscription')
+            eleve=eleve,
+            classe__ecole=ecole,
+            classe__section=section,
+        ).select_related(
+            'classe', 'classe__option', 'annee'
+        ).order_by('-annee__annee', '-dateinscription')
 
         # classes disponibles
         classe = Classes.objects.filter(
@@ -732,3 +741,93 @@ def reinscrireEleve(request, id):
             return JsonResponse({'success': False, 'message': 'Élève non trouvé.'})
     else:
         return JsonResponse({'success': False, 'message': 'Requête invalide.'})
+
+
+@login_required
+def attestation_scolarite(request, id):
+    eleve = get_eleve_for_user(request.user, id)
+    if not eleve:
+        return redirect('scolaire:classe')
+
+    ecole = request.user.ecole
+    section = request.user.section
+    annee = annee_active(ecole)
+    if not annee:
+        return HttpResponse(
+            "Aucune année scolaire active. Veuillez activer une année dans les paramètres.",
+            status=400,
+            content_type='text/plain; charset=utf-8',
+        )
+
+    inscription = Inscriptions.objects.filter(
+        eleve=eleve,
+        annee=annee,
+        classe__ecole=ecole,
+        classe__section=section,
+    ).select_related('classe', 'classe__option', 'annee').first()
+
+    if not inscription:
+        return HttpResponse(
+            "Cet élève n'est pas inscrit pour l'année scolaire en cours.",
+            status=400,
+            content_type='text/plain; charset=utf-8',
+        )
+
+    signataire = request.user.get_full_name().strip()
+    pdf_buffer = build_attestation_pdf(
+        eleve, ecole, section, annee, inscription, signataire=signataire
+    )
+
+    matricule = eleve.matricule or str(eleve.id)[:8]
+    filename = f"attestation_{matricule}.pdf"
+    response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="{filename}"'
+    return response
+
+
+@login_required
+def carte_eleve(request, id):
+    eleve = get_eleve_for_user(request.user, id)
+    if not eleve:
+        return redirect('scolaire:classe')
+
+    ecole = request.user.ecole
+    section = request.user.section
+    annee = annee_active(ecole)
+
+    inscription = None
+    if annee:
+        inscription = Inscriptions.objects.filter(
+            eleve=eleve,
+            annee=annee,
+            classe__ecole=ecole,
+            classe__section=section,
+        ).select_related('classe', 'classe__option').first()
+
+    matricule_qr = eleve.matricule or str(eleve.id)[:8].upper()
+
+    context = {
+        'eleve': eleve,
+        'ecole': ecole,
+        'section': section,
+        'annee': annee,
+        'inscription': inscription,
+        'matricule_qr': matricule_qr,
+    }
+    return render(request, 'eleves/carte.html', context)
+
+@login_required
+def create_devise(request):
+    if request.method != 'POST':
+        return redirect('scolaire:setting')
+
+    code = request.POST.get('devise', '').strip().upper()
+    if not code:
+        return redirect(reverse('scolaire:setting') + '#ecole')
+
+    ecole = request.user.ecole
+    if not ecole:
+        return redirect('scolaire:setting')
+
+    enregistrer_devise_ecole(ecole, code)
+    return redirect(reverse('scolaire:setting') + '#ecole')

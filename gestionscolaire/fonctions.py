@@ -20,6 +20,51 @@ def normalize_role(role):
     return _ROLE_ALIASES.get(role, role)
 
 
+DEVISE_DEFAUT = 'CDF'
+
+
+def devise_ecole(ecole):
+    """Devise active de l'établissement."""
+    if not ecole:
+        return DEVISE_DEFAUT
+    from scolaireapp.models import Devise
+    active = Devise.objects.filter(ecole=ecole, is_active=True).first()
+    return active.devise if active else DEVISE_DEFAUT
+
+
+def enregistrer_devise_ecole(ecole, code):
+    """Enregistre ou active la devise de l'établissement."""
+    from scolaireapp.models import Devise
+    code = (code or '').strip().upper()
+    if not code:
+        raise ValueError('La devise est requise.')
+    Devise.objects.filter(ecole=ecole).update(is_active=False)
+    devise, _ = Devise.objects.update_or_create(
+        ecole=ecole,
+        devise=code,
+        defaults={'is_active': True},
+    )
+    return devise
+
+
+def parametre_recouvrement(ecole, section):
+    """Paramètres de recouvrement pour l'établissement et la section."""
+    defaults = {'montant_recouvre': 0, 'delai_regroupement': 30}
+    if not ecole or not section:
+        return defaults
+    from finance.models import ParametreRecouvrement
+    param = ParametreRecouvrement.objects.filter(
+        ecole=ecole, section=section, is_active=True
+    ).first()
+    if not param:
+        return defaults
+    return {
+        'montant_recouvre': param.montant_recouvre,
+        'delai_regroupement': param.delai_regroupement,
+        'objet': param,
+    }
+
+
 def annee_active(ecole):
     if not ecole:
         return None
